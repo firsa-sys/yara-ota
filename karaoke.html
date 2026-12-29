@@ -1,0 +1,3875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="YARA Lite" />
+  <link id="pwa-manifest" rel="manifest" />
+  <title>YARA Lite Player</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #0b0d11;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --border: #232a3b;
+      --divider: rgba(35, 42, 59, 0.7);
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --karaoke: #f472b6;
+      --karaoke-soft: rgba(244, 114, 182, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --btn-active: #22293a;
+      --audio-bg: radial-gradient(circle at center, #131b2e 0%, #090b10 75%);
+    }
+    body.light-theme {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --border: #d8e1ec;
+      --divider: rgba(216, 225, 236, 0.9);
+      --text: #0f172a;
+      --muted: #526075;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --karaoke: #db2777;
+      --karaoke-soft: rgba(219, 39, 119, 0.12);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.14);
+      --btn-active: #e2e8f0;
+      --audio-bg: radial-gradient(circle at center, #e2eef9 0%, #f4f7fb 78%);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* === TV / D-PAD FOCUS VISIBILITY === */
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    .item-main:focus-visible,
+    .tv-focusable:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+    }
+    body.karaoke-mode button:focus-visible,
+    body.karaoke-mode .item-main:focus-visible {
+      outline-color: var(--karaoke);
+      box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.2);
+    }
+
+    /* === MODE AWAL / BROWSE === */
+    .browse-view {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: 10px;
+      gap: 10px;
+    }
+    .search-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    body.karaoke-mode .search-panel {
+      border-color: rgba(244, 114, 182, 0.45);
+    }
+    .search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    input[type="text"], select {
+      min-width: 0;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 14px;
+      user-select: text;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    select {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    button:active {
+      transform: scale(0.97);
+      background: var(--btn-active);
+    }
+    button.primary {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+    body.light-theme button.primary {
+      border-color: rgba(2, 132, 199, 0.35);
+    }
+    button.karaoke-active {
+      background: var(--karaoke-soft);
+      border-color: rgba(244, 114, 182, 0.55);
+      color: var(--karaoke);
+    }
+    button.danger-btn {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+    }
+
+    #btn-mode-toggle {
+      width: 86px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+    #hud-mode-toggle {
+      width: 74px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    .portrait-tools-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 7px;
+    }
+
+    /* === DROPDOWN DAFTAR CHANNEL === */
+    .kanal-dropdown-menu {
+      position: fixed;
+      z-index: 55;
+      min-width: 260px;
+      max-width: min(350px, 92vw);
+      max-height: 68dvh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kanal-dd-header {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 2px 4px 5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .kanal-sync-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .kanal-sync-badge.err {
+      color: var(--danger);
+    }
+    .kanal-dd-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 44dvh;
+    }
+    .kanal-dd-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .kanal-dd-item {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      border: 1px solid transparent;
+    }
+    .kanal-dd-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .kanal-dd-item.is-enabled {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: var(--green);
+    }
+    .kanal-dd-item.is-disabled {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+    .kanal-dd-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kanal-dd-add-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .kanal-dd-add-row input[type="text"] {
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .landscape-action-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .landscape-tabs,
+    .landscape-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .land-tab-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    #land-tab-playlist {
+      width: 146px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+    #land-tab-rec, #tab-rec, #land-tab-radio, #tab-radio {
+      font-variant-numeric: tabular-nums;
+    }
+    .land-tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .lists-panel {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tabs {
+      display: flex;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 4px;
+      font-size: 11px;
+      border-bottom: 2px solid transparent;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #tab-playlist {
+      flex: 1.25 1 0;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--surface);
+    }
+    .pl-manager {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pl-manager-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pl-new-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pl-new-row input[type="text"] {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    /* === FORM TAMBAH RADIO === */
+    .radio-add-form {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .radio-add-form input[type="text"] {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      flex: 1 1 140px;
+    }
+
+    .subbar {
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .subbar > span {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scroll-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--divider);
+      gap: 8px;
+    }
+    .item.empty-item {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 2px 4px;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 500;
+      display: block;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .item-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .del-btn {
+      background: transparent;
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.25);
+    }
+
+    @media (orientation: landscape) {
+      .landscape-action-bar {
+        display: flex;
+      }
+      .portrait-tools-row,
+      .lists-panel > .tabs,
+      #results-bar {
+        display: none !important;
+      }
+    }
+
+    /* === MODE PUTAR FULLSCREEN === */
+    .stage-view {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      background: #000;
+      z-index: 30;
+      display: none;
+      overflow: hidden;
+    }
+    body.playing-mode .browse-view {
+      display: none;
+    }
+    body.playing-mode .stage-view {
+      display: block;
+    }
+
+    #player,
+    #player iframe,
+    #local-video {
+      position: absolute;
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .stage-view.source-yt #local-video,
+    .stage-view.source-yt .audio-stage {
+      display: none !important;
+    }
+    .stage-view.source-local-video #player,
+    .stage-view.source-local-video .audio-stage {
+      display: none !important;
+    }
+    .stage-view.source-local-audio #player,
+    .stage-view.source-local-audio #local-video {
+      display: none !important;
+    }
+
+    .audio-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 31;
+      background: var(--audio-bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    .stage-view.source-local-audio .audio-stage {
+      display: flex;
+    }
+    .audio-badge {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .audio-title {
+      max-width: 92%;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .audio-time {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .audio-bar-track {
+      width: min(520px, 88vw);
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.25);
+      overflow: hidden;
+    }
+    .audio-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s linear;
+    }
+
+    .gesture-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 32;
+      background: transparent;
+    }
+    .gesture-layer.passthrough {
+      pointer-events: none;
+    }
+
+    .yt-native-badge {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 40;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(11, 13, 17, 0.85);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: none;
+    }
+    .yt-native-badge.show {
+      display: block;
+    }
+
+    .bottom-progress-track {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      z-index: 38;
+      pointer-events: none;
+    }
+    .bottom-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.25s linear;
+    }
+
+    .center-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, visibility 0.16s ease;
+    }
+    .center-hud.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .hud-title {
+      max-width: 90%;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: rgba(11, 13, 17, 0.85);
+      border: 1px solid #232a3b;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    .hud-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hud-btn {
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(18, 22, 31, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f1f5f9;
+    }
+    .hud-btn.main-play {
+      padding: 14px 22px;
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .hud-btn.shuffle-on {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .hud-btn.playlist-btn {
+      background: rgba(15, 23, 42, 0.94);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+    .hud-btn.off-btn {
+      background: rgba(248, 113, 113, 0.2);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
+    .hud-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* === LAYAR OFF / STANDBY === */
+    .off-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg);
+      color: var(--text);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    body.app-off .off-screen {
+      display: flex;
+    }
+    body.app-off .browse-view,
+    body.app-off .stage-view {
+      display: none !important;
+    }
+    .off-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .off-sub {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 360px;
+    }
+
+    /* === KHUSUS RESOLUSI HEAD UNIT ANDROID / TV === */
+    html.hu-mode .browse-view {
+      padding: 12px;
+      gap: 12px;
+    }
+    html.hu-mode .search-panel {
+      padding: 12px;
+      gap: 10px;
+      border-radius: 16px;
+    }
+    html.hu-mode .search-row {
+      gap: 10px;
+    }
+    html.hu-mode input[type="text"] {
+      padding: 15px 18px;
+      font-size: 24.5px;
+      border-radius: 14px;
+    }
+    html.hu-mode select {
+      padding: 11px 14px;
+      font-size: 21px;
+      border-radius: 12px;
+    }
+    html.hu-mode button {
+      padding: 15px 21px;
+      font-size: 22.75px;
+      border-radius: 14px;
+    }
+    html.hu-mode #btn-mode-toggle {
+      width: 142px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    html.hu-mode #hud-mode-toggle {
+      width: 118px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    html.hu-mode .mini-btn {
+      padding: 9px 15px;
+      font-size: 19.25px;
+      border-radius: 11px;
+    }
+    html.hu-mode .land-tab-btn {
+      padding: 10px 15px;
+      font-size: 19.25px;
+      border-radius: 11px;
+    }
+    html.hu-mode #land-tab-playlist {
+      width: 226px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    html.hu-mode .portrait-tools-row {
+      gap: 8px;
+    }
+    html.hu-mode .kanal-dropdown-menu {
+      min-width: 360px;
+      max-width: 92vw;
+      padding: 12px;
+      gap: 8px;
+    }
+    html.hu-mode .kanal-dd-header {
+      font-size: 17px;
+    }
+    html.hu-mode .kanal-sync-badge {
+      font-size: 15px;
+    }
+    html.hu-mode .kanal-dd-item {
+      padding: 13px 15px;
+      font-size: 20px;
+    }
+    html.hu-mode .kanal-dd-add-row input[type="text"] {
+      padding: 11px 15px;
+      font-size: 20px;
+      border-radius: 11px;
+    }
+    html.hu-mode .tab-btn {
+      padding: 15px 8px;
+      font-size: 21px;
+      border-bottom-width: 3px;
+    }
+    html.hu-mode .pl-manager {
+      padding: 10px 12px;
+      gap: 10px;
+    }
+    html.hu-mode .pl-manager-row,
+    html.hu-mode .pl-new-row {
+      gap: 10px;
+    }
+    html.hu-mode .pl-new-row input[type="text"] {
+      padding: 11px 16px;
+      font-size: 21px;
+      border-radius: 11px;
+    }
+    html.hu-mode .radio-add-form {
+      padding: 10px 12px;
+      gap: 10px;
+    }
+    html.hu-mode .radio-add-form input[type="text"] {
+      padding: 11px 16px;
+      font-size: 21px;
+      border-radius: 11px;
+    }
+    html.hu-mode .subbar {
+      padding: 11px 16px;
+      font-size: 21px;
+      gap: 10px;
+    }
+    html.hu-mode .scroll-list .item {
+      padding: 12px 14px;
+      gap: 10px;
+    }
+    html.hu-mode .scroll-list .item.empty-item {
+      font-size: 16.25px;
+    }
+    html.hu-mode .scroll-list .item-title {
+      font-size: 17.5px;
+    }
+    html.hu-mode .scroll-list .item-sub {
+      font-size: 13.75px;
+      margin-top: 3px;
+    }
+    html.hu-mode .audio-badge {
+      font-size: 19.25px;
+      padding: 7px 16px;
+    }
+    html.hu-mode .audio-title {
+      font-size: 35px;
+    }
+    html.hu-mode .audio-time {
+      font-size: 21px;
+    }
+    html.hu-mode .yt-native-badge {
+      padding: 11px 17px;
+      font-size: 19.25px;
+      border-radius: 12px;
+    }
+    html.hu-mode .center-hud {
+      gap: 18px;
+      padding: 20px;
+    }
+    html.hu-mode .hud-title {
+      font-size: 26.25px;
+      padding: 10px 22px;
+    }
+    html.hu-mode .hud-buttons {
+      gap: 14px;
+    }
+    html.hu-mode .hud-btn {
+      padding: 20px 28px;
+      font-size: 24.5px;
+      border-radius: 18px;
+    }
+    html.hu-mode .hud-btn.main-play {
+      padding: 22px 34px;
+    }
+    html.hu-mode .hud-sub {
+      gap: 12px;
+      font-size: 21px;
+    }
+    html.hu-mode .off-title {
+      font-size: 31.5px;
+    }
+    html.hu-mode .off-sub {
+      font-size: 21px;
+      max-width: 620px;
+    }
+
+    .hidden { display: none !important; }
+
+    #btn-rec, #land-btn-rec {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+    body.karaoke-mode #btn-rec,
+    body.karaoke-mode #land-btn-rec {
+      border-color: rgba(244, 114, 182, 0.55);
+      color: var(--karaoke);
+    }
+    .item-sub .rec-tag {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    body.karaoke-mode .item-sub .rec-tag {
+      color: var(--karaoke);
+    }
+  </style>
+</head>
+<body>
+  <input id="folder-input" type="file" webkitdirectory directory multiple accept="audio/*,video/*" class="hidden" />
+  <input id="files-input" type="file" multiple accept="audio/*,video/*" class="hidden" />
+
+  <div class="kanal-dropdown-menu hidden" id="kanal-dropdown-menu">
+    <div class="kanal-dd-header">
+      <span>Hijau = Enable • Merah = Disable</span>
+      <span class="kanal-sync-badge" id="kanal-sync-status">kanal.json</span>
+    </div>
+    <div class="kanal-dd-scroll" id="kanal-dropdown-list"></div>
+    <div class="kanal-dd-footer">
+      <div class="kanal-dd-add-row">
+        <input id="kanal-new-name" type="text" placeholder="Tambah nama channel baru..." autocomplete="off" />
+        <button id="btn-add-kanal" class="mini-btn primary" type="button">+ Tambah</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="browse-view" id="browse-view">
+    <section class="search-panel">
+      <div class="search-row" id="search-row">
+        <input id="search-input" type="text" placeholder="Cari lagu atau tempel link YouTube..." autocomplete="off" />
+        <button id="btn-search" class="primary" type="button">Cari</button>
+        <button id="btn-mode-toggle" type="button" title="Ganti mode Video / Karaoke">Video</button>
+        <button id="btn-theme" type="button" title="Ganti tema Dark / Light">Light</button>
+      </div>
+      <div class="portrait-tools-row" id="portrait-tools-row">
+        <button id="btn-channel-toggle" class="mini-btn karaoke-active hidden" type="button" title="Tap 1x: Channel ON/OFF • Tap 2x: Daftar Channel">Channel: ON</button>
+        <button id="btn-pick-folder" class="mini-btn" type="button">Folder Lokal</button>
+        <button id="btn-pick-files" class="mini-btn" type="button">Pilih File</button>
+        <button id="btn-back-player" class="mini-btn primary hidden" type="button">Back</button>
+        <button id="btn-install" class="mini-btn primary hidden" type="button">+ Install</button>
+        <button id="btn-exit-app" class="mini-btn danger-btn" type="button">Off</button>
+      </div>
+    </section>
+
+    <section class="lists-panel">
+      <div class="landscape-action-bar" id="landscape-action-bar">
+        <div class="landscape-tabs">
+          <button id="land-tab-results" class="land-tab-btn active" type="button">Hasil Cari (0)</button>
+          <button id="land-tab-rec" class="land-tab-btn" type="button">Rekomendasi (0)</button>
+          <button id="land-tab-playlist" class="land-tab-btn" type="button">Playlist Video (0)</button>
+          <button id="land-tab-local" class="land-tab-btn" type="button">Lokal (0)</button>
+          <button id="land-tab-radio" class="land-tab-btn" type="button">Radio (1)</button>
+        </div>
+        <div class="landscape-tools">
+          <button id="land-btn-channel-toggle" class="mini-btn karaoke-active hidden" type="button" title="Tap 1x: Channel ON/OFF • Tap 2x: Daftar Channel">Channel: ON</button>
+          <button id="land-btn-pick-folder" class="mini-btn" type="button">Folder Lokal</button>
+          <button id="land-btn-pick-files" class="mini-btn" type="button">Pilih File</button>
+          <button id="land-btn-back-player" class="mini-btn primary hidden" type="button">Back</button>
+          <button id="land-btn-install" class="mini-btn primary hidden" type="button">+ Install</button>
+          <button id="land-btn-exit-app" class="mini-btn danger-btn" type="button">Off</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-results" class="tab-btn active" type="button">Hasil Cari (0)</button>
+        <button id="tab-rec" class="tab-btn" type="button">Rekomendasi (0)</button>
+        <button id="tab-playlist" class="tab-btn" type="button">Playlist Video (0)</button>
+        <button id="tab-local" class="tab-btn" type="button">Lokal (0)</button>
+        <button id="tab-radio" class="tab-btn" type="button">Radio (1)</button>
+      </div>
+
+      <div class="subbar hidden" id="results-bar">
+        <span id="search-info"></span>
+      </div>
+
+      <div id="playlist-controls" class="hidden">
+        <div class="pl-manager">
+          <div class="pl-manager-row">
+            <select id="pl-select" aria-label="Pilih Playlist"></select>
+            <button id="btn-toggle-new-pl" class="mini-btn primary" type="button">+ Baru</button>
+            <button id="btn-del-pl" class="mini-btn danger-btn" type="button" title="Hapus playlist ini">Hapus PL</button>
+            <button id="btn-clear-playlist" class="mini-btn" type="button" title="Kosongkan isi playlist ini">Kosongkan</button>
+          </div>
+          <div class="pl-new-row hidden" id="pl-new-row">
+            <input id="pl-new-name" type="text" placeholder="Nama playlist baru (misal: Jalan Tol, Santai)..." autocomplete="off" />
+            <button id="btn-save-new-pl" class="mini-btn primary" type="button">Simpan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="subbar hidden" id="local-bar">
+        <span id="local-info">Pilih file audio/video lokal</span>
+        <div class="portrait-tools-row">
+          <button id="btn-refresh-local" class="mini-btn primary" type="button">Refresh</button>
+          <button id="btn-clear-local" class="mini-btn" type="button">Bersihkan</button>
+        </div>
+      </div>
+
+      <div id="radio-controls" class="hidden">
+        <div class="radio-add-form">
+          <input id="radio-new-name" type="text" placeholder="Nama radio (misal: Imelda FM)" autocomplete="off" />
+          <input id="radio-new-url" type="text" placeholder="URL stream (https://...)" autocomplete="off" />
+          <button id="btn-add-radio" class="mini-btn primary" type="button">+ Tambah</button>
+        </div>
+      </div>
+
+      <ul class="scroll-list" id="search-results"></ul>
+      <div class="subbar hidden" id="rec-bar">
+        <span id="rec-info">Klik lagu untuk langsung putar (tanpa masuk playlist)</span>
+        <div class="portrait-tools-row">
+          <button id="btn-refresh-rec" class="mini-btn primary" type="button">Muat Ulang</button>
+        </div>
+      </div>
+      <ul class="scroll-list hidden" id="rec-list"></ul>
+      <ul class="scroll-list hidden" id="playlist"></ul>
+      <ul class="scroll-list hidden" id="local-list"></ul>
+      <ul class="scroll-list hidden" id="radio-list"></ul>
+    </section>
+  </main>
+
+  <section class="stage-view source-yt" id="stage-view">
+    <div id="player"></div>
+    <video id="local-video" playsinline></video>
+    <audio id="local-audio"></audio>
+
+    <div class="audio-stage" id="audio-stage">
+      <div class="audio-badge" id="audio-badge">Audio Lokal</div>
+      <div class="audio-title" id="audio-title">Judul Lagu</div>
+      <div class="audio-time" id="audio-time">0:00 / 0:00</div>
+      <div class="audio-bar-track">
+        <div class="audio-bar-fill" id="audio-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="gesture-layer" id="gesture-layer"></div>
+
+    <button class="yt-native-badge" id="yt-native-badge" type="button">Kunci Layar HUD</button>
+
+    <div class="center-hud" id="center-hud">
+      <div class="hud-title" id="hud-title">Memutar...</div>
+      <div class="hud-buttons">
+        <button class="hud-btn" id="hud-prev" type="button">Prev</button>
+        <button class="hud-btn main-play" id="hud-play" type="button">Pause</button>
+        <button class="hud-btn" id="hud-next" type="button">Next</button>
+        <button class="hud-btn" id="hud-shuffle" type="button">Acak: OFF</button>
+        <button class="hud-btn playlist-btn" id="hud-playlist" type="button">Playlist</button>
+        <button class="hud-btn off-btn" id="hud-exit" type="button">Off</button>
+      </div>
+      <div class="hud-sub">
+        <span id="hud-status">OK: tampil/pause • ←/→: prev/next • Back: keluar</span>
+        <button class="mini-btn" id="hud-mode-toggle" type="button">Video</button>
+        <button class="mini-btn" id="hud-yt-menu" type="button">Menu YT</button>
+        <button class="mini-btn" id="hud-qual" type="button">Q: small</button>
+      </div>
+    </div>
+
+    <div class="bottom-progress-track">
+      <div class="bottom-progress-fill" id="bottom-progress-fill"></div>
+    </div>
+  </section>
+
+  <section class="off-screen" id="off-screen">
+    <div class="off-title">YARA Lite Dimatikan</div>
+    <div class="off-sub">Pemutaran dihentikan. Tekan tombol di bawah untuk menyalakan lagi.</div>
+    <button id="btn-wake-app" class="primary" type="button">Nyalakan Lagi</button>
+  </section>
+
+  <script>
+    (function detectHeadUnitScale() {
+      const HU_RESOLUTIONS = new Set([
+        "800x480", "480x800",
+        "1024x600", "600x1024",
+        "1280x720", "720x1280",
+        "1920x1080", "1080x1920",
+        "1280x480", "480x1280",
+        "1920x720", "720x1920",
+        "1024x768", "768x1024",
+        "960x540", "540x960"
+      ]);
+
+      function isHeadUnitResolution() {
+        const dpr = window.devicePixelRatio || 1;
+        const vw = Math.round(window.innerWidth || screen.width || 0);
+        const vh = Math.round(window.innerHeight || screen.height || 0);
+        const sw = Math.round(screen.width || 0);
+        const sh = Math.round(screen.height || 0);
+        const pw = Math.round(sw * dpr);
+        const ph = Math.round(sh * dpr);
+
+        const candidates = [
+          `${vw}x${vh}`,
+          `${sw}x${sh}`,
+          `${pw}x${ph}`
+        ];
+
+        if (candidates.some(key => HU_RESOLUTIONS.has(key))) return true;
+
+        const isLandscape = vw > vh;
+        const isHuHeight = vh > 0 && vh <= 1080 && vw >= 640;
+        const looksLikeTvOrHuUa = /(Android TV|BRAVIA|AFT|Shield|GoogleTV|SMART-TV)/i.test(navigator.userAgent || "") ||
+          (/Android/i.test(navigator.userAgent || "") && !/Mobile/i.test(navigator.userAgent || ""));
+        return Boolean(isLandscape && isHuHeight && looksLikeTvOrHuUa);
+      }
+
+      function applyHuScale() {
+        document.documentElement.classList.toggle("hu-mode", isHeadUnitResolution());
+      }
+
+      applyHuScale();
+      window.addEventListener("resize", applyHuScale);
+      window.addEventListener("orientationchange", () => setTimeout(applyHuScale, 120));
+    })();
+  </script>
+
+  <script>
+    const THEME_KEY = "yara_theme_v1";
+    let currentTheme = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+    let manifestUrl = "";
+
+    function buildManifestHref(theme) {
+      const isLight = theme === "light";
+      const bgColor = isLight ? "#f4f7fb" : "#0b0d11";
+      const accentColor = isLight ? "#0284c7" : "#38bdf8";
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="104" fill="${bgColor}"/><polygon points="200,145 200,367 368,256" fill="${accentColor}"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+      const manifestData = {
+        name: "YARA Lite Player",
+        short_name: "YARA Lite",
+        start_url: location.href,
+        scope: location.origin + "/",
+        display: "fullscreen",
+        background_color: bgColor,
+        theme_color: bgColor,
+        orientation: "any",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      if (manifestUrl) URL.revokeObjectURL(manifestUrl);
+      manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" }));
+      document.getElementById("pwa-manifest").href = manifestUrl;
+    }
+
+    function applyTheme(theme, persist = false) {
+      currentTheme = theme === "light" ? "light" : "dark";
+      const isLight = currentTheme === "light";
+      document.body.classList.toggle("light-theme", isLight);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f4f7fb" : "#0b0d11");
+      const btnTheme = document.getElementById("btn-theme");
+      if (btnTheme) btnTheme.textContent = isLight ? "Dark" : "Light";
+      buildManifestHref(currentTheme);
+      if (persist) localStorage.setItem(THEME_KEY, currentTheme);
+    }
+
+    applyTheme(currentTheme, false);
+  </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    const LEGACY_KEY = "yara_lite_mixed_playlist_v1";
+    const VIDEO_PL_KEY = "yara_lite_multi_playlists_v1";
+    const KARAOKE_PL_KEY = "yara_lite_karaoke_playlists_v1";
+    const KANAL_STORAGE_KEY = "yara_lite_kanal_list_v1";
+    const LAST_FOLDER_KEY = "yara_last_folder_v1";
+
+    const DEFAULT_KANAL_LIST = [
+      "Sing King",
+      "Capleo Music",
+      "TheKARAOKEChannel",
+      "KaraFun Karaoke",
+      "Zoom Karaoke Official",
+      "Stingray Karaoke"
+    ];
+
+    const DEFAULT_RADIO_LIST = [
+      {
+        name: "Imelda FM Semarang",
+        url: "https://server.radioimeldafm.co.id/radio/8030/imeldafm"
+      }
+    ];
+
+    const SEARCH_APIS = [
+      "https://pipedapi.kavin.rocks",
+      "https://api.piped.private.coffee",
+      "https://pipedapi.adminforge.de",
+      "https://pipedapi.moomoo.me"
+    ];
+    const QUAL_MODES = ["small", "tiny", "medium"];
+    const VIDEO_EXT = /\.(mp4|webm|mkv|mov|m4v|avi|3gp)$/i;
+    const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus|wma)$/i;
+
+    function createPlaylistId() {
+      return "pl_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function loadPlaylistStore(storageKey, defaultName, allowLegacy) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (parsed && Array.isArray(parsed.playlists) && parsed.playlists.length > 0) {
+          const cleanList = parsed.playlists.map((pl, idx) => ({
+            id: pl.id || createPlaylistId(),
+            name: pl.name || `${defaultName} ${idx + 1}`,
+            items: Array.isArray(pl.items)
+              ? pl.items.filter(it => it && it.source === "yt" && it.id)
+              : []
+          }));
+          const activeId = cleanList.some(p => p.id === parsed.activeId)
+            ? parsed.activeId
+            : cleanList[0].id;
+          return { activeId, playlists: cleanList };
+        }
+      } catch (e) {}
+
+      let legacyItems = [];
+      if (allowLegacy) {
+        try {
+          const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || "[]");
+          if (Array.isArray(old)) {
+            legacyItems = old.filter(it => it && it.source === "yt" && it.id);
+          }
+        } catch (e) {}
+      }
+
+      const defaultId = "pl_" + defaultName.toLowerCase().replace(/\s+/g, "_");
+      return {
+        activeId: defaultId,
+        playlists: [{ id: defaultId, name: defaultName, items: legacyItems }]
+      };
+    }
+
+    const videoStore = loadPlaylistStore(VIDEO_PL_KEY, "Default", true);
+    const karaokeStore = loadPlaylistStore(KARAOKE_PL_KEY, "Karaoke Default", false);
+
+    let karaokeMode = false;
+    let kanalFilterEnabled = true;
+    let activeDropdownAnchor = null;
+    let channelTapTimer = null;
+    let karaokeChannels = DEFAULT_KANAL_LIST.map(name => ({ name, enabled: true }));
+    let radioStations = DEFAULT_RADIO_LIST.slice();
+    let playingRadioIndex = -1;
+
+    let playingModeType = "video";
+    let playingPlaylistId = null;
+    let standaloneRecItems = [];
+    let standaloneRecIndex = -1;
+    let standaloneRecModeType = "video";
+    let lastBrowseFocusedEl = null;
+
+    function getCurrentStore() {
+      return karaokeMode ? karaokeStore : videoStore;
+    }
+
+    function getStoreByType(modeType) {
+      return modeType === "karaoke" ? karaokeStore : videoStore;
+    }
+
+    function getActivePlaylist() {
+      const store = getCurrentStore();
+      return store.playlists.find(p => p.id === store.activeId) || store.playlists[0];
+    }
+
+    function getPlayingPlaylist() {
+      const store = getStoreByType(playingModeType);
+      return store.playlists.find(p => p.id === playingPlaylistId) || getActivePlaylist();
+    }
+
+    function makeItemAccessible(mainEl, onActivate) {
+      mainEl.setAttribute("tabindex", "0");
+      mainEl.setAttribute("role", "button");
+      mainEl.addEventListener("click", onActivate);
+      mainEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onActivate(e);
+        }
+      });
+    }
+
+    function normalizeChannelList(rawChannels) {
+      if (!Array.isArray(rawChannels)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const item of rawChannels) {
+        if (typeof item === "string") {
+          const name = item.trim();
+          if (name && !seen.has(name.toLowerCase())) {
+            seen.add(name.toLowerCase());
+            out.push({ name, enabled: true });
+          }
+        } else if (item && typeof item.name === "string") {
+          const name = item.name.trim();
+          if (name && !seen.has(name.toLowerCase())) {
+            seen.add(name.toLowerCase());
+            out.push({ name, enabled: item.enabled !== false });
+          }
+        }
+      }
+      return out;
+    }
+
+    function normalizeRadioList(rawRadios) {
+      if (!Array.isArray(rawRadios)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const item of rawRadios) {
+        if (!item || typeof item.url !== "string") continue;
+        const url = item.url.trim();
+        const name = (typeof item.name === "string" && item.name.trim())
+          ? item.name.trim()
+          : url.replace(/^https?:\/\//i, "").split("/")[0];
+        if (url && !seen.has(url.toLowerCase())) {
+          seen.add(url.toLowerCase());
+          out.push({ name, url });
+        }
+      }
+      return out;
+    }
+
+    function setKanalSyncStatus(text, isError = false) {
+      if (!el.kanalSyncStatus) return;
+      el.kanalSyncStatus.textContent = text;
+      el.kanalSyncStatus.classList.toggle("err", isError);
+    }
+
+    async function loadKanalConfigFromServer() {
+      setKanalSyncStatus("Memuat...");
+      let loaded = false;
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.loadKanalConfig === "function") {
+        try {
+          const raw = window.AndroidBridge.loadKanalConfig();
+          if (raw) {
+            const data = JSON.parse(raw);
+            if (data && Array.isArray(data.channels)) {
+              const norm = normalizeChannelList(data.channels);
+              if (norm.length) karaokeChannels = norm;
+            }
+            if (data && Array.isArray(data.radios)) {
+              radioStations = normalizeRadioList(data.radios);
+            }
+            if (data && typeof data.filterEnabled === "boolean") {
+              kanalFilterEnabled = data.filterEnabled;
+            }
+            localStorage.setItem(KANAL_STORAGE_KEY, JSON.stringify({
+              filterEnabled: kanalFilterEnabled,
+              channels: karaokeChannels,
+              radios: radioStations
+            }));
+            setKanalSyncStatus("Lokal APK ✓");
+            loaded = true;
+          }
+        } catch (e) {}
+      }
+
+      if (!loaded) {
+        try {
+          const localData = JSON.parse(localStorage.getItem(KANAL_STORAGE_KEY) || "null");
+          if (localData) {
+            if (Array.isArray(localData.channels)) {
+              const norm = normalizeChannelList(localData.channels);
+              if (norm.length) karaokeChannels = norm;
+            }
+            if (Array.isArray(localData.radios)) {
+              const normR = normalizeRadioList(localData.radios);
+              if (normR.length) radioStations = normR;
+            }
+            if (typeof localData.filterEnabled === "boolean") {
+              kanalFilterEnabled = localData.filterEnabled;
+            }
+            setKanalSyncStatus("Tersimpan lokal");
+          } else {
+            setKanalSyncStatus("Default");
+          }
+        } catch (e) {
+          setKanalSyncStatus("Default");
+        }
+      }
+
+      renderKanalUI();
+      if (typeof window.renderRadioList === "function") window.renderRadioList();
+    }
+
+    async function persistKanalConfigToServer() {
+      const payload = {
+        filterEnabled: kanalFilterEnabled,
+        channels: karaokeChannels.map(c => ({
+          name: c.name,
+          enabled: Boolean(c.enabled)
+        })),
+        radios: radioStations.map(r => ({
+          name: r.name,
+          url: r.url
+        }))
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+
+      try {
+        localStorage.setItem(KANAL_STORAGE_KEY, jsonStr);
+      } catch (e) {}
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveKanalConfig === "function") {
+        try {
+          const ok = window.AndroidBridge.saveKanalConfig(jsonStr);
+          setKanalSyncStatus(ok ? "Tersimpan APK ✓" : "Gagal simpan", !ok);
+          return;
+        } catch (e) {
+          setKanalSyncStatus("Gagal simpan", true);
+          return;
+        }
+      }
+
+      setKanalSyncStatus("Tersimpan lokal");
+    }
+
+    let localFiles = [];
+    let lastFolderName = localStorage.getItem(LAST_FOLDER_KEY) || "";
+    let lastDirHandle = null;
+    let results = [];
+    let currentIndex = -1;
+    let currentTitle = "YARA Lite Player";
+    let currentStageKind = "yt";
+    let player = null;
+    let ytReady = false;
+    let pendingYtRef = null;
+    let shuffleMode = false;
+    let qualIdx = 0;
+    let hudVisible = false;
+    let ytNativeTouchMode = false;
+    let wasPlayingBeforeHide = false;
+    let hudAutoHideTimer = null;
+    let progressTimer = null;
+    let tapTimer = null;
+    let deferredPrompt = null;
+
+    const el = {
+      stageView: document.getElementById("stage-view"),
+      localVideo: document.getElementById("local-video"),
+      localAudio: document.getElementById("local-audio"),
+      audioBadge: document.getElementById("audio-badge"),
+      audioTitle: document.getElementById("audio-title"),
+      audioTime: document.getElementById("audio-time"),
+      audioBarFill: document.getElementById("audio-bar-fill"),
+      folderInput: document.getElementById("folder-input"),
+      filesInput: document.getElementById("files-input"),
+      searchRow: document.getElementById("search-row"),
+      landscapeActionBar: document.getElementById("landscape-action-bar"),
+      btnTheme: document.getElementById("btn-theme"),
+      btnModeToggle: document.getElementById("btn-mode-toggle"),
+      btnChannelToggle: document.getElementById("btn-channel-toggle"),
+      kanalDropdownMenu: document.getElementById("kanal-dropdown-menu"),
+      kanalSyncStatus: document.getElementById("kanal-sync-status"),
+      kanalDropdownList: document.getElementById("kanal-dropdown-list"),
+      kanalNewName: document.getElementById("kanal-new-name"),
+      btnAddKanal: document.getElementById("btn-add-kanal"),
+      btnPickFolder: document.getElementById("btn-pick-folder"),
+      btnPickFiles: document.getElementById("btn-pick-files"),
+      input: document.getElementById("search-input"),
+      btnSearch: document.getElementById("btn-search"),
+      btnBackPlayer: document.getElementById("btn-back-player"),
+      btnInstall: document.getElementById("btn-install"),
+      btnExitApp: document.getElementById("btn-exit-app"),
+      landTabResults: document.getElementById("land-tab-results"),
+      landTabPlaylist: document.getElementById("land-tab-playlist"),
+      landTabLocal: document.getElementById("land-tab-local"),
+      landTabRadio: document.getElementById("land-tab-radio"),
+      landBtnChannelToggle: document.getElementById("land-btn-channel-toggle"),
+      landBtnPickFolder: document.getElementById("land-btn-pick-folder"),
+      landBtnPickFiles: document.getElementById("land-btn-pick-files"),
+      landBtnBackPlayer: document.getElementById("land-btn-back-player"),
+      landBtnInstall: document.getElementById("land-btn-install"),
+      landBtnExitApp: document.getElementById("land-btn-exit-app"),
+      btnWakeApp: document.getElementById("btn-wake-app"),
+      tabResults: document.getElementById("tab-results"),
+      tabRec: document.getElementById("tab-rec"),
+      landTabRec: document.getElementById("land-tab-rec"),
+      recBar: document.getElementById("rec-bar"),
+      recInfo: document.getElementById("rec-info"),
+      btnRefreshRec: document.getElementById("btn-refresh-rec"),
+      recList: document.getElementById("rec-list"),
+      tabPlaylist: document.getElementById("tab-playlist"),
+      tabLocal: document.getElementById("tab-local"),
+      tabRadio: document.getElementById("tab-radio"),
+      resultsBar: document.getElementById("results-bar"),
+      playlistControls: document.getElementById("playlist-controls"),
+      plSelect: document.getElementById("pl-select"),
+      btnToggleNewPl: document.getElementById("btn-toggle-new-pl"),
+      btnDelPl: document.getElementById("btn-del-pl"),
+      plNewRow: document.getElementById("pl-new-row"),
+      plNewName: document.getElementById("pl-new-name"),
+      btnSaveNewPl: document.getElementById("btn-save-new-pl"),
+      localBar: document.getElementById("local-bar"),
+      radioControls: document.getElementById("radio-controls"),
+      radioNewName: document.getElementById("radio-new-name"),
+      radioNewUrl: document.getElementById("radio-new-url"),
+      btnAddRadio: document.getElementById("btn-add-radio"),
+      searchInfo: document.getElementById("search-info"),
+      localInfo: document.getElementById("local-info"),
+      btnClearPlaylist: document.getElementById("btn-clear-playlist"),
+      btnRefreshLocal: document.getElementById("btn-refresh-local"),
+      btnClearLocal: document.getElementById("btn-clear-local"),
+      searchResults: document.getElementById("search-results"),
+      playlist: document.getElementById("playlist"),
+      localList: document.getElementById("local-list"),
+      radioList: document.getElementById("radio-list"),
+      gestureLayer: document.getElementById("gesture-layer"),
+      ytNativeBadge: document.getElementById("yt-native-badge"),
+      centerHud: document.getElementById("center-hud"),
+      hudTitle: document.getElementById("hud-title"),
+      hudPrev: document.getElementById("hud-prev"),
+      hudPlay: document.getElementById("hud-play"),
+      hudNext: document.getElementById("hud-next"),
+      hudShuffle: document.getElementById("hud-shuffle"),
+      hudPlaylist: document.getElementById("hud-playlist"),
+      hudExit: document.getElementById("hud-exit"),
+      hudStatus: document.getElementById("hud-status"),
+      hudModeToggle: document.getElementById("hud-mode-toggle"),
+      hudYtMenu: document.getElementById("hud-yt-menu"),
+      hudQual: document.getElementById("hud-qual"),
+      progressFill: document.getElementById("bottom-progress-fill")
+    };
+
+    const isAndroidOrTouch = /Android/i.test(navigator.userAgent || "") ||
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+
+    if (isAndroidOrTouch) {
+      el.btnPickFolder.classList.add("hidden");
+      el.landBtnPickFolder.classList.add("hidden");
+      el.btnRefreshLocal.classList.add("hidden");
+    }
+
+    function toggleKanalByIndex(idx) {
+      if (idx < 0 || idx >= karaokeChannels.length) return;
+      karaokeChannels[idx].enabled = !karaokeChannels[idx].enabled;
+      renderKanalUI();
+      persistKanalConfigToServer();
+    }
+
+    function renderKanalDropdown() {
+      el.kanalDropdownList.innerHTML = "";
+      karaokeChannels.forEach((ch, idx) => {
+        const row = document.createElement("div");
+        row.className = "kanal-dd-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kanal-dd-item " + (ch.enabled ? "is-enabled" : "is-disabled");
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          toggleKanalByIndex(idx);
+        };
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "kanal-dd-name";
+        nameSpan.textContent = ch.name;
+
+        btn.appendChild(nameSpan);
+        row.appendChild(btn);
+
+        if (!DEFAULT_KANAL_LIST.some(d => d.toLowerCase() === ch.name.toLowerCase())) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn del-btn";
+          delBtn.textContent = "X";
+          delBtn.title = "Hapus channel tambahan";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            karaokeChannels.splice(idx, 1);
+            renderKanalUI();
+            if (activeDropdownAnchor) positionKanalDropdown(activeDropdownAnchor);
+            persistKanalConfigToServer();
+          };
+          row.appendChild(delBtn);
+        }
+
+        el.kanalDropdownList.appendChild(row);
+      });
+    }
+
+    function positionKanalDropdown(anchorBtn) {
+      if (!anchorBtn) return;
+      const rect = anchorBtn.getBoundingClientRect();
+      const menu = el.kanalDropdownMenu;
+      menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 280))}px`;
+      menu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 200)}px`;
+    }
+
+    function openKanalDropdown(anchorBtn) {
+      if (activeDropdownAnchor === anchorBtn && !el.kanalDropdownMenu.classList.contains("hidden")) {
+        closeKanalDropdown();
+        return;
+      }
+      activeDropdownAnchor = anchorBtn;
+      renderKanalDropdown();
+      el.kanalDropdownMenu.classList.remove("hidden");
+      positionKanalDropdown(anchorBtn);
+      const firstBtn = el.kanalDropdownList.querySelector("button");
+      if (firstBtn) firstBtn.focus();
+    }
+
+    function closeKanalDropdown() {
+      activeDropdownAnchor = null;
+      el.kanalDropdownMenu.classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (el.kanalDropdownMenu.classList.contains("hidden")) return;
+      if (
+        el.kanalDropdownMenu.contains(e.target) ||
+        el.btnChannelToggle.contains(e.target) ||
+        el.landBtnChannelToggle.contains(e.target)
+      ) {
+        return;
+      }
+      closeKanalDropdown();
+    });
+
+    window.addEventListener("resize", () => {
+      if (activeDropdownAnchor && !el.kanalDropdownMenu.classList.contains("hidden")) {
+        positionKanalDropdown(activeDropdownAnchor);
+      }
+    });
+
+    function renderKanalUI() {
+      const label = kanalFilterEnabled ? "Channel: ON" : "Channel: OFF";
+      for (const btn of [el.btnChannelToggle, el.landBtnChannelToggle]) {
+        if (!btn) continue;
+        btn.textContent = label;
+        btn.classList.toggle("karaoke-active", kanalFilterEnabled);
+      }
+      renderKanalDropdown();
+    }
+
+    function syncKaraokeModeUI() {
+      document.body.classList.toggle("karaoke-mode", karaokeMode);
+      const modeLabel = karaokeMode ? "Karaoke" : "Video";
+      for (const btn of [el.btnModeToggle, el.hudModeToggle]) {
+        if (!btn) continue;
+        btn.textContent = modeLabel;
+        btn.classList.toggle("karaoke-active", karaokeMode);
+      }
+
+      el.btnChannelToggle.classList.toggle("hidden", !karaokeMode);
+      el.landBtnChannelToggle.classList.toggle("hidden", !karaokeMode);
+
+      if (!karaokeMode) {
+        closeKanalDropdown();
+      }
+
+      el.input.placeholder = karaokeMode
+        ? "Cari judul lagu karaoke..."
+        : "Cari lagu atau tempel link YouTube...";
+      renderKanalUI();
+      renderPlaylist();
+    }
+
+    const toggleKaraokeMode = () => {
+      karaokeMode = !karaokeMode;
+      syncKaraokeModeUI();
+      if (hudVisible) showHud();
+    };
+
+    el.btnModeToggle.onclick = toggleKaraokeMode;
+    el.hudModeToggle.onclick = toggleKaraokeMode;
+
+    function bindChannelToggleButton(btn) {
+      if (!btn) return;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (channelTapTimer) {
+          clearTimeout(channelTapTimer);
+          channelTapTimer = null;
+          openKanalDropdown(btn);
+          return;
+        }
+        channelTapTimer = setTimeout(() => {
+          channelTapTimer = null;
+          kanalFilterEnabled = !kanalFilterEnabled;
+          renderKanalUI();
+          persistKanalConfigToServer();
+        }, 260);
+      });
+    }
+
+    bindChannelToggleButton(el.btnChannelToggle);
+    bindChannelToggleButton(el.landBtnChannelToggle);
+
+    function addNewKaraokeChannel() {
+      const raw = el.kanalNewName.value.trim();
+      if (!raw) return;
+      const existing = karaokeChannels.find(c => c.name.toLowerCase() === raw.toLowerCase());
+      if (existing) {
+        existing.enabled = true;
+      } else {
+        karaokeChannels.push({ name: raw, enabled: true });
+      }
+      el.kanalNewName.value = "";
+      renderKanalUI();
+      if (activeDropdownAnchor) positionKanalDropdown(activeDropdownAnchor);
+      persistKanalConfigToServer();
+    }
+
+    el.btnAddKanal.onclick = addNewKaraokeChannel;
+    el.kanalNewName.onkeydown = (e) => { if (e.key === "Enter") addNewKaraokeChannel(); };
+    function getNextTrackIndex(pl, curIdx) {
+      const len = pl ? pl.items.length : 0;
+      if (len <= 0) return -1;
+      if (len === 1) return 0;
+      if (shuffleMode) {
+        let rnd = Math.floor(Math.random() * len);
+        if (rnd === curIdx) {
+          rnd = (curIdx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+        }
+        return rnd;
+      }
+      return curIdx < len - 1 ? curIdx + 1 : 0;
+    }
+
+    function syncShuffleButtons() {
+      el.hudShuffle.textContent = shuffleMode ? "Acak: ON" : "Acak: OFF";
+      el.hudShuffle.classList.toggle("shuffle-on", shuffleMode);
+    }
+
+    el.hudShuffle.onclick = () => {
+      shuffleMode = !shuffleMode;
+      syncShuffleButtons();
+      showHud();
+    };
+
+    el.btnTheme.onclick = () => {
+      applyTheme(currentTheme === "dark" ? "light" : "dark", true);
+    };
+
+    function detectMediaKind(file) {
+      if (file.type && file.type.startsWith("video/")) return "video";
+      if (file.type && file.type.startsWith("audio/")) return "audio";
+      if (VIDEO_EXT.test(file.name)) return "video";
+      if (AUDIO_EXT.test(file.name)) return "audio";
+      return null;
+    }
+
+    function clearLocalUrls() {
+      for (const f of localFiles) {
+        if (f.url) URL.revokeObjectURL(f.url);
+      }
+      for (const store of [videoStore, karaokeStore]) {
+        for (const pl of store.playlists) {
+          for (const p of pl.items) {
+            if (p.source === "local" && p.url) {
+              URL.revokeObjectURL(p.url);
+            }
+          }
+        }
+      }
+    }
+
+    function extractFolderName(fileList) {
+      for (const f of Array.from(fileList || [])) {
+        if (f.webkitRelativePath && f.webkitRelativePath.includes("/")) {
+          return f.webkitRelativePath.split("/")[0];
+        }
+      }
+      return "";
+    }
+
+    function updateLocalInfoText(prefixText) {
+      if (isAndroidOrTouch) {
+        el.localInfo.textContent = prefixText || "Ketuk/OK file untuk langsung masuk playlist";
+        return;
+      }
+      const countLabel = `${localFiles.length} file audio/video`;
+      if (lastFolderName) {
+        el.localInfo.textContent = prefixText
+          ? `${prefixText} • Folder: ${lastFolderName}`
+          : `${countLabel} • Folder: ${lastFolderName}`;
+      } else {
+        el.localInfo.textContent = prefixText || `${countLabel} siap diputar`;
+      }
+    }
+
+    function buildLocalEntry(file, relPath) {
+      const kind = detectMediaKind(file);
+      if (!kind) return null;
+      return {
+        source: "local",
+        name: file.name.replace(/\.[^/.]+$/, "") || file.name,
+        fileName: file.name,
+        kind,
+        url: URL.createObjectURL(file),
+        relPath: relPath || file.webkitRelativePath || file.name
+      };
+    }
+
+    function applyScannedLocalFiles(parsed) {
+      const playingPl = getPlayingPlaylist();
+      const activeItem = playingPl && currentIndex >= 0 ? playingPl.items[currentIndex] : null;
+      const activeRel = activeItem && activeItem.source === "local" ? activeItem.relPath : null;
+
+      for (const f of localFiles) {
+        if (f.url && f.relPath !== activeRel) URL.revokeObjectURL(f.url);
+      }
+      for (const store of [videoStore, karaokeStore]) {
+        for (const pl of store.playlists) {
+          pl.items.forEach((p, idx) => {
+            const isCurrent = pl.id === playingPl?.id && idx === currentIndex;
+            if (p.source === "local" && p.url && p.relPath !== activeRel && !isCurrent) {
+              URL.revokeObjectURL(p.url);
+            }
+          });
+        }
+      }
+
+      parsed.sort((a, b) => a.relPath.localeCompare(b.relPath, "id", { sensitivity: "base" }));
+      localFiles = parsed;
+
+      const byRel = new Map(localFiles.map(x => [x.relPath, x]));
+      for (const store of [videoStore, karaokeStore]) {
+        for (const pl of store.playlists) {
+          pl.items.forEach((p, idx) => {
+            if (p.source === "local" && byRel.has(p.relPath)) {
+              const fresh = byRel.get(p.relPath);
+              const isCurrent = pl.id === playingPl?.id && idx === currentIndex;
+              if (!isCurrent && p.url) URL.revokeObjectURL(p.url);
+              p.url = isCurrent ? p.url : fresh.url;
+              p.kind = fresh.kind;
+              p.name = fresh.name;
+            }
+          });
+        }
+      }
+
+      switchTab("local");
+      renderLocalList();
+      renderPlaylist();
+      updateLocalInfoText(`${localFiles.length} file`);
+    }
+
+    function handlePickedFilesDirectToPlaylist(fileList) {
+      if (!fileList || !fileList.length) return;
+      const addedEntries = [];
+      for (const file of Array.from(fileList)) {
+        const entry = buildLocalEntry(file, file.name);
+        if (entry) addedEntries.push(entry);
+      }
+      if (!addedEntries.length) return;
+
+      const modeType = karaokeMode ? "karaoke" : "video";
+      const activePl = getActivePlaylist();
+      const startNewIdx = activePl.items.length;
+      const wasEmpty = currentIndex === -1;
+      for (const entry of addedEntries) {
+        activePl.items.push(entry);
+        localFiles.push(entry);
+      }
+
+      renderPlaylist();
+      renderLocalList();
+      updateLocalInfoText(`${addedEntries.length} file masuk "${activePl.name}"`);
+
+      if (wasEmpty) {
+        playPlaylistItem(startNewIdx, activePl.id, modeType);
+      } else {
+        switchTab("playlist");
+      }
+    }
+
+    function handleSelectedFolderFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const detectedFolder = extractFolderName(fileList);
+      if (detectedFolder) {
+        lastFolderName = detectedFolder;
+        localStorage.setItem(LAST_FOLDER_KEY, lastFolderName);
+      }
+      const parsed = [];
+      for (const file of Array.from(fileList)) {
+        const entry = buildLocalEntry(file, file.webkitRelativePath || file.name);
+        if (entry) parsed.push(entry);
+      }
+      applyScannedLocalFiles(parsed);
+    }
+
+    async function scanDirectoryHandle(dirHandle, prefix = "", depth = 0, out = []) {
+      if (!dirHandle || depth > 4) return out;
+      for await (const [, entry] of dirHandle.entries()) {
+        if (entry.kind === "file") {
+          const file = await entry.getFile();
+          const rel = prefix ? `${prefix}/${file.name}` : file.name;
+          const item = buildLocalEntry(file, rel);
+          if (item) out.push(item);
+        } else if (entry.kind === "directory") {
+          const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+          await scanDirectoryHandle(entry, nextPrefix, depth + 1, out);
+        }
+      }
+      return out;
+    }
+
+    async function pickFolderWithRemember() {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          const handle = await window.showDirectoryPicker({ mode: "read" });
+          lastDirHandle = handle;
+          lastFolderName = handle.name || lastFolderName;
+          if (lastFolderName) localStorage.setItem(LAST_FOLDER_KEY, lastFolderName);
+          el.localInfo.textContent = `Memindai folder "${lastFolderName}"...`;
+          const scanned = await scanDirectoryHandle(handle, handle.name || "");
+          applyScannedLocalFiles(scanned);
+          return true;
+        } catch (err) {
+          if (err && err.name === "AbortError") return false;
+        }
+      }
+      el.folderInput.value = "";
+      el.folderInput.click();
+      return true;
+    }
+
+    async function refreshLocalFolder() {
+      if (lastDirHandle && typeof lastDirHandle.queryPermission === "function") {
+        try {
+          let perm = await lastDirHandle.queryPermission({ mode: "read" });
+          if (perm !== "granted" && typeof lastDirHandle.requestPermission === "function") {
+            perm = await lastDirHandle.requestPermission({ mode: "read" });
+          }
+          if (perm === "granted") {
+            lastFolderName = lastDirHandle.name || lastFolderName;
+            if (lastFolderName) localStorage.setItem(LAST_FOLDER_KEY, lastFolderName);
+            el.localInfo.textContent = `Menyegarkan "${lastFolderName}"...`;
+            const scanned = await scanDirectoryHandle(lastDirHandle, lastFolderName || "");
+            applyScannedLocalFiles(scanned);
+            return;
+          }
+        } catch (e) {}
+      }
+      if (lastFolderName) {
+        el.localInfo.textContent = `Pilih ulang folder terakhir: ${lastFolderName}`;
+      }
+      el.folderInput.value = "";
+      el.folderInput.click();
+    }
+
+    const triggerPickFolder = () => { pickFolderWithRemember(); };
+    const triggerPickFiles = () => {
+      el.filesInput.value = "";
+      el.filesInput.click();
+    };
+
+    el.btnPickFolder.onclick = triggerPickFolder;
+    el.landBtnPickFolder.onclick = triggerPickFolder;
+    el.btnPickFiles.onclick = triggerPickFiles;
+    el.landBtnPickFiles.onclick = triggerPickFiles;
+    el.btnRefreshLocal.onclick = () => { refreshLocalFolder(); };
+    el.folderInput.onchange = (e) => handleSelectedFolderFiles(e.target.files);
+    el.filesInput.onchange = (e) => handlePickedFilesDirectToPlaylist(e.target.files);
+
+    function setStageSourceClass(kind) {
+      currentStageKind = kind;
+      el.stageView.classList.remove("source-yt", "source-local-video", "source-local-audio");
+      el.stageView.classList.add(`source-${kind}`);
+
+      const isYt = kind === "yt";
+      el.hudYtMenu.classList.toggle("hidden", !isYt);
+      el.hudQual.classList.toggle("hidden", !isYt);
+    }
+
+    function isRadioActive() {
+      return playingRadioIndex >= 0 && playingRadioIndex < radioStations.length;
+    }
+
+    function syncMediaSession(titleText, isPlaying) {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: titleText || "YARA Lite Player",
+          artist: isRadioActive()
+            ? "Live Radio Stream"
+            : (currentStageKind === "yt"
+              ? (playingModeType === "karaoke" ? "YouTube Karaoke" : "YouTube Stream")
+              : "Media Lokal"),
+          album: isRadioActive() ? "Radio" : (getPlayingPlaylist()?.name || "Playlist Campuran")
+        });
+        navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+
+        navigator.mediaSession.setActionHandler("play", () => resumeActive());
+        navigator.mediaSession.setActionHandler("pause", () => pauseActive());
+        navigator.mediaSession.setActionHandler("previoustrack", () => playPrev());
+        navigator.mediaSession.setActionHandler("nexttrack", () => playNext());
+      } catch (e) {}
+    }
+
+    function isActivePlaying() {
+      if (currentStageKind === "local-video") {
+        return !el.localVideo.paused && !el.localVideo.ended;
+      }
+      if (currentStageKind === "local-audio") {
+        return !el.localAudio.paused && !el.localAudio.ended;
+      }
+      if (!ytReady || !player || typeof player.getPlayerState !== "function") return false;
+      const st = player.getPlayerState();
+      return st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING;
+    }
+
+    function resumeActive() {
+      if (currentStageKind === "local-video") {
+        el.localVideo.play().catch(() => {});
+        return;
+      }
+      if (currentStageKind === "local-audio") {
+        el.localAudio.play().catch(() => {});
+        return;
+      }
+      if (ytReady && player && typeof player.playVideo === "function") {
+        player.playVideo();
+      }
+    }
+
+    function pauseActive() {
+      if (currentStageKind === "local-video") {
+        el.localVideo.pause();
+        return;
+      }
+      if (currentStageKind === "local-audio") {
+        el.localAudio.pause();
+        return;
+      }
+      if (ytReady && player && typeof player.pauseVideo === "function") {
+        player.pauseVideo();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.body.classList.contains("app-off")) return;
+      if (document.hidden) {
+        wasPlayingBeforeHide = isActivePlaying();
+        if (wasPlayingBeforeHide) {
+          syncMediaSession(currentTitle, true);
+          startProgressLoop();
+        }
+      } else {
+        if (wasPlayingBeforeHide && !isActivePlaying()) {
+          setTimeout(() => resumeActive(), 250);
+        }
+        wasPlayingBeforeHide = false;
+      }
+    });
+
+    function setProgressPercent(pct) {
+      const clamped = Math.max(0, Math.min(100, pct || 0));
+      el.progressFill.style.width = `${clamped.toFixed(2)}%`;
+      el.audioBarFill.style.width = `${clamped.toFixed(2)}%`;
+    }
+
+    function updateAudioDurationLabel(curSec, durSec) {
+      if (isRadioActive()) {
+        el.audioTime.textContent = "LIVE STREAM";
+        return;
+      }
+      el.audioTime.textContent = `${fmtTime(curSec)} / ${fmtTime(durSec)}`;
+    }
+
+    function startProgressLoop() {
+      stopProgressLoop();
+      progressTimer = setInterval(() => {
+        if (currentStageKind === "local-video") {
+          const cur = el.localVideo.currentTime || 0;
+          const dur = el.localVideo.duration || 0;
+          if (dur > 0) setProgressPercent((cur / dur) * 100);
+          return;
+        }
+        if (currentStageKind === "local-audio") {
+          if (isRadioActive()) {
+            el.audioTime.textContent = "LIVE STREAM";
+            setProgressPercent(100);
+            return;
+          }
+          const cur = el.localAudio.currentTime || 0;
+          const dur = el.localAudio.duration || 0;
+          updateAudioDurationLabel(cur, dur);
+          if (dur > 0) setProgressPercent((cur / dur) * 100);
+          return;
+        }
+        if (!ytReady || !player || typeof player.getCurrentTime !== "function") return;
+        const cur = player.getCurrentTime() || 0;
+        const dur = player.getDuration() || 0;
+        if (dur > 0) setProgressPercent((cur / dur) * 100);
+      }, 250);
+    }
+
+    function stopProgressLoop() {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+    }
+
+    function setYtNativeTouchMode(enabled) {
+      ytNativeTouchMode = enabled;
+      el.gestureLayer.classList.toggle("passthrough", enabled);
+      el.ytNativeBadge.classList.toggle("show", enabled);
+      if (enabled) {
+        hideHud();
+        el.hudStatus.textContent = "Mode Menu YT aktif • tekan Back atau OK badge";
+        el.ytNativeBadge.focus();
+      }
+    }
+
+    el.ytNativeBadge.onclick = () => {
+      setYtNativeTouchMode(false);
+      showHud();
+    };
+
+    el.hudYtMenu.onclick = () => {
+      if (currentStageKind === "yt") setYtNativeTouchMode(true);
+    };
+
+    function exitFullscreenBestEffort() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function setPlayingMode(active) {
+      if (active) {
+        const curActive = document.activeElement;
+        if (curActive && !el.stageView.contains(curActive)) {
+          lastBrowseFocusedEl = curActive;
+        }
+      }
+      document.body.classList.toggle("playing-mode", active);
+      if (active) {
+        closeKanalDropdown();
+        setYtNativeTouchMode(false);
+        showHud();
+      } else {
+        setYtNativeTouchMode(false);
+        hideHud();
+        updateBackButton();
+        setTimeout(() => {
+          if (lastBrowseFocusedEl && lastBrowseFocusedEl.isConnected) {
+            lastBrowseFocusedEl.focus();
+          } else {
+            el.input.focus();
+          }
+        }, 40);
+      }
+    }
+
+    function exitApp() {
+      wasPlayingBeforeHide = false;
+      stopProgressLoop();
+      hideHud();
+      setYtNativeTouchMode(false);
+      stopAllMediaExcept(null);
+      syncMediaSession(currentTitle, false);
+      setPlayingMode(false);
+      exitFullscreenBestEffort();
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === "function") {
+        window.AndroidBridge.exitApp();
+        return;
+      }
+
+      document.body.classList.add("app-off");
+      try { window.close(); } catch (e) {}
+      setTimeout(() => {
+        if (document.body.classList.contains("app-off")) {
+          try { window.location.replace("about:blank"); } catch (e) {}
+        }
+      }, 180);
+    }
+
+    function wakeApp() {
+      document.body.classList.remove("app-off");
+      updateBackButton();
+      el.input.focus();
+    }
+
+    el.btnExitApp.onclick = exitApp;
+    el.landBtnExitApp.onclick = exitApp;
+    el.hudExit.onclick = exitApp;
+    el.btnWakeApp.onclick = wakeApp;
+
+    function hasStandaloneRecActive() {
+      return Boolean(standaloneRecItems.length && standaloneRecIndex >= 0 && standaloneRecIndex < standaloneRecItems.length);
+    }
+
+    function updateBackButton() {
+      const playingPl = getPlayingPlaylist();
+      const hasPlActive = Boolean(playingPl && currentIndex >= 0 && currentIndex < playingPl.items.length);
+      const hasActive = hasPlActive || hasStandaloneRecActive() || isRadioActive();
+      el.btnBackPlayer.classList.toggle("hidden", !hasActive);
+      el.landBtnBackPlayer.classList.toggle("hidden", !hasActive);
+    }
+
+    function playStandaloneRecItem(idx, modeType = (karaokeMode ? "karaoke" : "video")) {
+      if (!Array.isArray(standaloneRecItems) || idx < 0 || idx >= standaloneRecItems.length) return;
+      const item = standaloneRecItems[idx];
+      if (!item || !item.id) return;
+
+      document.body.classList.remove("app-off");
+      playingRadioIndex = -1;
+      playingModeType = modeType;
+      playingPlaylistId = null;
+      currentIndex = -1;
+      standaloneRecModeType = modeType;
+      standaloneRecIndex = idx;
+      pendingYtRef = null;
+      setProgressPercent(0);
+      if (typeof window.renderRecommendationsList === "function") window.renderRecommendationsList();
+      if (typeof window.renderRadioList === "function") window.renderRadioList();
+      renderPlaylist();
+      updateBackButton();
+
+      stopAllMediaExcept("yt");
+      setStageSourceClass("yt");
+
+      currentTitle = item.title || item.id;
+      el.hudTitle.textContent = currentTitle;
+      el.hudPlay.textContent = "Pause";
+      syncMediaSession(currentTitle, true);
+      setPlayingMode(true);
+
+      if (!ytReady || !player) {
+        pendingYtRef = { standaloneRec: true, modeType, index: idx };
+        el.hudStatus.textContent = "Menyiapkan player...";
+        return;
+      }
+
+      if (typeof window.recordTasteSignal === "function") {
+        window.recordTasteSignal({
+          id: item.id,
+          title: item.title || "",
+          channel: item.channel || "",
+          mode: modeType
+        });
+      }
+      el.hudStatus.textContent = "Rekomendasi (tanpa playlist) • Memuat...";
+      const q = QUAL_MODES[qualIdx] || "small";
+      player.loadVideoById({ videoId: item.id, suggestedQuality: q });
+      applyQualityHint();
+    }
+
+    function showHud() {
+      if (ytNativeTouchMode) return;
+      hudVisible = true;
+      el.centerHud.classList.add("visible");
+      if (hudAutoHideTimer) clearTimeout(hudAutoHideTimer);
+      hudAutoHideTimer = setTimeout(() => {
+        hideHud();
+      }, 6500);
+      setTimeout(() => {
+        if (hudVisible && !el.centerHud.contains(document.activeElement)) {
+          el.hudPlay.focus();
+        }
+      }, 30);
+    }
+
+    function hideHud() {
+      hudVisible = false;
+      el.centerHud.classList.remove("visible");
+      if (hudAutoHideTimer) {
+        clearTimeout(hudAutoHideTimer);
+        hudAutoHideTimer = null;
+      }
+    }
+
+    el.gestureLayer.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = null;
+        hideHud();
+        return;
+      }
+      tapTimer = setTimeout(() => {
+        tapTimer = null;
+        if (hudVisible) hideHud();
+        else showHud();
+      }, 240);
+    });
+
+    el.centerHud.addEventListener("click", (e) => {
+      if (e.target === el.centerHud) {
+        hideHud();
+      }
+    });
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      el.btnInstall.classList.remove("hidden");
+      el.landBtnInstall.classList.remove("hidden");
+    });
+
+    const triggerInstall = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      el.btnInstall.classList.add("hidden");
+      el.landBtnInstall.classList.add("hidden");
+    };
+
+    el.btnInstall.onclick = triggerInstall;
+    el.landBtnInstall.onclick = triggerInstall;
+
+    function savePlaylists(modeType = (karaokeMode ? "karaoke" : "video")) {
+      const isKaraoke = modeType === "karaoke";
+      const store = isKaraoke ? karaokeStore : videoStore;
+      const storageKey = isKaraoke ? KARAOKE_PL_KEY : VIDEO_PL_KEY;
+      const payload = {
+        activeId: store.activeId,
+        playlists: store.playlists.map(pl => ({
+          id: pl.id,
+          name: pl.name,
+          items: pl.items.filter(it => it && it.source === "yt" && it.id)
+        }))
+      };
+      localStorage.setItem(storageKey, JSON.stringify(payload));
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      sec = Math.floor(sec);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function parseId(raw) {
+      const s = (raw || "").trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function applyQualityHint() {
+      const target = QUAL_MODES[qualIdx] || "small";
+      if (!ytReady || !player) {
+        el.hudQual.textContent = `Q: ${target}`;
+        return;
+      }
+      try {
+        if (typeof player.setPlaybackQuality === "function") {
+          player.setPlaybackQuality(target);
+        }
+        const actual = typeof player.getPlaybackQuality === "function"
+          ? player.getPlaybackQuality()
+          : "";
+        el.hudQual.textContent = actual ? `Q: ${target} (${actual})` : `Q: ${target}`;
+      } catch (e) {
+        el.hudQual.textContent = `Q: ${target}`;
+      }
+    }
+
+    function switchTab(tab) {
+      el.tabResults.classList.toggle("active", tab === "results");
+      if (el.tabRec) el.tabRec.classList.toggle("active", tab === "rec");
+      el.tabPlaylist.classList.toggle("active", tab === "playlist");
+      el.tabLocal.classList.toggle("active", tab === "local");
+      if (el.tabRadio) el.tabRadio.classList.toggle("active", tab === "radio");
+
+      el.landTabResults.classList.toggle("active", tab === "results");
+      if (el.landTabRec) el.landTabRec.classList.toggle("active", tab === "rec");
+      el.landTabPlaylist.classList.toggle("active", tab === "playlist");
+      el.landTabLocal.classList.toggle("active", tab === "local");
+      if (el.landTabRadio) el.landTabRadio.classList.toggle("active", tab === "radio");
+
+      el.resultsBar.classList.add("hidden");
+      if (el.recBar) el.recBar.classList.toggle("hidden", tab !== "rec");
+      el.playlistControls.classList.toggle("hidden", tab !== "playlist");
+      el.localBar.classList.toggle("hidden", tab !== "local");
+      if (el.radioControls) el.radioControls.classList.toggle("hidden", tab !== "radio");
+
+      el.searchResults.classList.toggle("hidden", tab !== "results");
+      if (el.recList) el.recList.classList.toggle("hidden", tab !== "rec");
+      el.playlist.classList.toggle("hidden", tab !== "playlist");
+      el.localList.classList.toggle("hidden", tab !== "local");
+      if (el.radioList) el.radioList.classList.toggle("hidden", tab !== "radio");
+    }
+
+    function renderPlaylistSelector() {
+      const store = getCurrentStore();
+      const activePl = getActivePlaylist();
+      el.plSelect.innerHTML = "";
+      store.playlists.forEach(pl => {
+        const opt = document.createElement("option");
+        opt.value = pl.id;
+        opt.textContent = `${pl.name} (${pl.items.length})`;
+        opt.selected = pl.id === activePl.id;
+        el.plSelect.appendChild(opt);
+      });
+      el.btnDelPl.disabled = store.playlists.length <= 1;
+      el.btnDelPl.style.opacity = store.playlists.length <= 1 ? "0.45" : "1";
+    }
+
+    function renderPlaylist() {
+      const currentType = karaokeMode ? "karaoke" : "video";
+      const activePl = getActivePlaylist();
+      renderPlaylistSelector();
+
+      const plPrefix = karaokeMode ? "Playlist Karaoke" : "Playlist Video";
+      const plLabel = `${plPrefix} (${activePl.items.length})`;
+      el.tabPlaylist.textContent = plLabel;
+      el.landTabPlaylist.textContent = plLabel;
+      el.playlist.innerHTML = "";
+
+      if (!activePl.items.length) {
+        const li = document.createElement("li");
+        li.className = "item empty-item";
+        li.textContent = karaokeMode
+          ? `Playlist Karaoke "${activePl.name}" kosong. Cari lagu karaoke lalu masukkan ke playlist.`
+          : `Playlist Video "${activePl.name}" kosong. Pilih File atau tambah dari Hasil Cari.`;
+        el.playlist.appendChild(li);
+        updateBackButton();
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      activePl.items.forEach((t, i) => {
+        const isCurrent = playingModeType === currentType && playingPlaylistId === activePl.id && i === currentIndex;
+        const li = document.createElement("li");
+        li.className = "item" + (isCurrent ? " active" : "");
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        makeItemAccessible(main, () => playPlaylistItem(i, activePl.id, currentType));
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        const labelTitle = t.source === "local" ? t.name : (t.title || t.id);
+        title.textContent = `${i + 1}. ${labelTitle}`;
+
+        const sub = document.createElement("div");
+        sub.className = "item-sub";
+        sub.textContent = t.source === "local"
+          ? `LOKAL (${(t.kind || "media").toUpperCase()}) • ${t.relPath || t.fileName}`
+          : `${karaokeMode ? "KARAOKE" : "YOUTUBE"} • ${t.channel || t.id}`;
+
+        main.append(title, sub);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "mini-btn del-btn";
+        del.textContent = "X";
+        del.onclick = (e) => {
+          e.stopPropagation();
+          removePlaylistItem(i, activePl.id, currentType);
+        };
+
+        li.append(main, del);
+        frag.appendChild(li);
+      });
+      el.playlist.appendChild(frag);
+      updateBackButton();
+    }
+
+    function renderLocalList() {
+      const localLabel = `Lokal (${localFiles.length})`;
+      el.tabLocal.textContent = localLabel;
+      el.landTabLocal.textContent = localLabel;
+      el.localList.innerHTML = "";
+      if (!localFiles.length) {
+        const li = document.createElement("li");
+        li.className = "item empty-item";
+        li.textContent = isAndroidOrTouch
+          ? "Tekan Pilih File di atas; file langsung masuk playlist."
+          : (lastFolderName
+            ? `Folder terakhir: ${lastFolderName}. Tekan Refresh untuk memuat.`
+            : "Belum ada file lokal. Tekan Folder Lokal atau Pilih File.");
+        el.localList.appendChild(li);
+        updateBackButton();
+        return;
+      }
+
+      const playingPl = getPlayingPlaylist();
+      const activeItem = playingPl && currentIndex >= 0 ? playingPl.items[currentIndex] : null;
+
+      const frag = document.createDocumentFragment();
+      localFiles.forEach((f) => {
+        const li = document.createElement("li");
+        const isNow = activeItem && activeItem.source === "local" && activeItem.url === f.url;
+        li.className = "item" + (isNow ? " active" : "");
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        makeItemAccessible(main, () => enqueueLocal(f, true));
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = f.name;
+
+        const sub = document.createElement("div");
+        sub.className = "item-sub";
+        sub.textContent = `${f.kind === "video" ? "VIDEO" : "AUDIO"} • ${f.relPath}`;
+        main.append(title, sub);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "mini-btn";
+        addBtn.textContent = "+ Antre";
+        addBtn.onclick = (e) => {
+          e.stopPropagation();
+          enqueueLocal(f, false);
+        };
+
+        actions.appendChild(addBtn);
+        li.append(main, actions);
+        frag.appendChild(li);
+      });
+      el.localList.appendChild(frag);
+      updateBackButton();
+    }
+
+    function renderResults() {
+      const resLabel = `Hasil Cari (${results.length})`;
+      el.tabResults.textContent = resLabel;
+      el.landTabResults.textContent = resLabel;
+      el.searchResults.innerHTML = "";
+      if (!results.length) {
+        const li = document.createElement("li");
+        li.className = "item empty-item";
+        li.textContent = karaokeMode
+          ? "Belum ada hasil karaoke. Ketik judul lagu lalu tekan Cari."
+          : "Belum ada hasil pencarian.";
+        el.searchResults.appendChild(li);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      results.forEach((r) => {
+        const li = document.createElement("li");
+        li.className = "item";
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        makeItemAccessible(main, () => enqueueYt(r, true));
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = r.title;
+
+        const sub = document.createElement("div");
+        sub.className = "item-sub";
+        if (r.reason) {
+          const tag = document.createElement("span");
+          tag.className = "rec-tag";
+          tag.textContent = r.reason;
+          sub.appendChild(tag);
+          sub.appendChild(document.createTextNode(` • ${r.channel} • ${fmtTime(r.duration)}`));
+        } else {
+          sub.textContent = `${r.channel} • ${fmtTime(r.duration)}`;
+        }
+        main.append(title, sub);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "mini-btn";
+        addBtn.textContent = "+ Antre";
+        addBtn.onclick = (e) => {
+          e.stopPropagation();
+          enqueueYt(r, false);
+        };
+
+        actions.appendChild(addBtn);
+        li.append(main, actions);
+        frag.appendChild(li);
+      });
+      el.searchResults.appendChild(frag);
+    }
+
+    function stopAllMediaExcept(target) {
+      if (target !== "yt" && ytReady && player && typeof player.pauseVideo === "function") {
+        try { player.pauseVideo(); } catch (e) {}
+      }
+      if (target !== "local-video") {
+        el.localVideo.pause();
+      }
+      if (target !== "local-audio") {
+        el.localAudio.pause();
+      }
+    }
+
+    function enqueueYt(item, playNow) {
+      const modeType = karaokeMode ? "karaoke" : "video";
+      const activePl = getActivePlaylist();
+      activePl.items.push({
+        source: "yt",
+        id: item.id,
+        title: item.title || `Track (${item.id})`,
+        channel: item.channel || ""
+      });
+      savePlaylists(modeType);
+      renderPlaylist();
+      if (playNow || currentIndex === -1) {
+        playPlaylistItem(activePl.items.length - 1, activePl.id, modeType);
+      }
+    }
+
+    function enqueueLocal(fileObj, playNow) {
+      const modeType = karaokeMode ? "karaoke" : "video";
+      const activePl = getActivePlaylist();
+      activePl.items.push({
+        source: "local",
+        name: fileObj.name,
+        fileName: fileObj.fileName,
+        kind: fileObj.kind,
+        url: fileObj.url,
+        relPath: fileObj.relPath
+      });
+      renderPlaylist();
+      if (playNow || currentIndex === -1) {
+        playPlaylistItem(activePl.items.length - 1, activePl.id, modeType);
+      }
+    }
+
+    function playPlaylistItem(idx, targetPlaylistId, targetModeType = (karaokeMode ? "karaoke" : "video")) {
+      const store = getStoreByType(targetModeType);
+      const pl = store.playlists.find(p => p.id === targetPlaylistId) || store.playlists[0];
+      if (!pl || idx < 0 || idx >= pl.items.length) return;
+
+      document.body.classList.remove("app-off");
+      playingRadioIndex = -1;
+      playingModeType = targetModeType;
+      playingPlaylistId = pl.id;
+      currentIndex = idx;
+      pendingYtRef = null;
+      setProgressPercent(0);
+      if (el.audioBadge) el.audioBadge.textContent = "Audio Lokal";
+      if (typeof window.renderRadioList === "function") window.renderRadioList();
+      renderPlaylist();
+      renderLocalList();
+
+      const item = pl.items[idx];
+
+      if (item.source === "local") {
+        const isAudio = item.kind === "audio";
+        const kindClass = isAudio ? "local-audio" : "local-video";
+        stopAllMediaExcept(kindClass);
+        setStageSourceClass(kindClass);
+
+        currentTitle = item.name || item.fileName;
+        el.hudTitle.textContent = currentTitle;
+        el.hudPlay.textContent = "Pause";
+
+        if (isAudio) {
+          el.audioTitle.textContent = currentTitle;
+          updateAudioDurationLabel(0, 0);
+          el.localAudio.src = item.url;
+          el.localAudio.play().catch(() => {});
+        } else {
+          el.localVideo.src = item.url;
+          el.localVideo.play().catch(() => {});
+        }
+
+        el.hudStatus.textContent = isAudio ? "Audio lokal • OK/←/→/Back" : "Video lokal • OK/←/→/Back";
+        syncMediaSession(currentTitle, true);
+        startProgressLoop();
+        setPlayingMode(true);
+        return;
+      }
+
+      stopAllMediaExcept("yt");
+      setStageSourceClass("yt");
+
+      currentTitle = item.title || item.id;
+      el.hudTitle.textContent = currentTitle;
+      el.hudPlay.textContent = "Pause";
+      syncMediaSession(currentTitle, true);
+      setPlayingMode(true);
+
+      if (!ytReady || !player) {
+        pendingYtRef = { modeType: targetModeType, playlistId: pl.id, index: idx };
+        el.hudStatus.textContent = "Menyiapkan player...";
+        return;
+      }
+
+      if (typeof window.recordTasteSignal === "function") {
+        window.recordTasteSignal({
+          id: item.id,
+          title: item.title || "",
+          channel: item.channel || "",
+          mode: targetModeType
+        });
+      }
+      el.hudStatus.textContent = targetModeType === "karaoke" ? "Memuat karaoke..." : "Memuat video...";
+      const q = QUAL_MODES[qualIdx] || "small";
+      player.loadVideoById({ videoId: item.id, suggestedQuality: q });
+      applyQualityHint();
+    }
+
+    function playPrev() {
+      if (isRadioActive() && radioStations.length > 0) {
+        const prevIdx = playingRadioIndex > 0 ? playingRadioIndex - 1 : radioStations.length - 1;
+        if (typeof window.playRadioStation === "function") window.playRadioStation(prevIdx);
+        return;
+      }
+      if (hasStandaloneRecActive()) {
+        const nextIdx = standaloneRecIndex > 0 ? standaloneRecIndex - 1 : standaloneRecItems.length - 1;
+        playStandaloneRecItem(nextIdx, standaloneRecModeType);
+        return;
+      }
+      const pl = getPlayingPlaylist();
+      if (!pl || !pl.items.length) return;
+      const nextIdx = currentIndex > 0 ? currentIndex - 1 : pl.items.length - 1;
+      playPlaylistItem(nextIdx, pl.id, playingModeType);
+    }
+
+    function playNext() {
+      if (isRadioActive() && radioStations.length > 0) {
+        const nextIdx = (playingRadioIndex + 1) % radioStations.length;
+        if (typeof window.playRadioStation === "function") window.playRadioStation(nextIdx);
+        return;
+      }
+      if (hasStandaloneRecActive()) {
+        const len = standaloneRecItems.length;
+        if (len <= 0) return;
+        let nextIdx = standaloneRecIndex < len - 1 ? standaloneRecIndex + 1 : 0;
+        if (shuffleMode && len > 1) {
+          nextIdx = Math.floor(Math.random() * len);
+          if (nextIdx === standaloneRecIndex) nextIdx = (standaloneRecIndex + 1) % len;
+        }
+        playStandaloneRecItem(nextIdx, standaloneRecModeType);
+        return;
+      }
+      const pl = getPlayingPlaylist();
+      if (!pl || !pl.items.length) return;
+      const nextIdx = getNextTrackIndex(pl, currentIndex);
+      playPlaylistItem(nextIdx, pl.id, playingModeType);
+    }
+
+    function removePlaylistItem(idx, targetPlaylistId, targetModeType = (karaokeMode ? "karaoke" : "video")) {
+      const store = getStoreByType(targetModeType);
+      const pl = store.playlists.find(p => p.id === targetPlaylistId);
+      if (!pl) return;
+      pl.items.splice(idx, 1);
+
+      if (playingModeType === targetModeType && playingPlaylistId === pl.id) {
+        if (idx === currentIndex) {
+          currentIndex = -1;
+          playingPlaylistId = null;
+          stopProgressLoop();
+          setProgressPercent(0);
+          stopAllMediaExcept(null);
+          setPlayingMode(false);
+          syncMediaSession(currentTitle, false);
+        } else if (idx < currentIndex) {
+          currentIndex--;
+        }
+      }
+      savePlaylists(targetModeType);
+      renderPlaylist();
+      renderLocalList();
+    }
+
+    el.plSelect.onchange = () => {
+      const store = getCurrentStore();
+      store.activeId = el.plSelect.value;
+      savePlaylists();
+      renderPlaylist();
+    };
+
+    el.btnToggleNewPl.onclick = () => {
+      el.plNewRow.classList.toggle("hidden");
+      if (!el.plNewRow.classList.contains("hidden")) {
+        el.plNewName.focus();
+      }
+    };
+
+    function createNewPlaylist() {
+      const name = el.plNewName.value.trim();
+      if (!name) return;
+      const store = getCurrentStore();
+      const created = { id: createPlaylistId(), name, items: [] };
+      store.playlists.push(created);
+      store.activeId = created.id;
+      el.plNewName.value = "";
+      el.plNewRow.classList.add("hidden");
+      savePlaylists();
+      renderPlaylist();
+    }
+
+    el.btnSaveNewPl.onclick = createNewPlaylist;
+    el.plNewName.onkeydown = (e) => { if (e.key === "Enter") createNewPlaylist(); };
+
+    el.btnDelPl.onclick = () => {
+      const modeType = karaokeMode ? "karaoke" : "video";
+      const store = getCurrentStore();
+      if (store.playlists.length <= 1) return;
+      const target = getActivePlaylist();
+      const idx = store.playlists.findIndex(p => p.id === target.id);
+      for (const it of target.items) {
+        if (it.source === "local" && it.url) URL.revokeObjectURL(it.url);
+      }
+      store.playlists.splice(idx, 1);
+      store.activeId = store.playlists[0].id;
+
+      if (playingModeType === modeType && playingPlaylistId === target.id) {
+        currentIndex = -1;
+        playingPlaylistId = null;
+        stopProgressLoop();
+        setProgressPercent(0);
+        stopAllMediaExcept(null);
+        setPlayingMode(false);
+        syncMediaSession(currentTitle, false);
+      }
+      savePlaylists(modeType);
+      renderPlaylist();
+    };
+
+    async function fetchPipedVideos(queryStr) {
+      for (const base of SEARCH_APIS) {
+        try {
+          const res = await fetch(`${base}/search?q=${encodeURIComponent(queryStr)}&filter=videos`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          return (data.items || [])
+            .filter(it => it.url && it.url.includes("/watch?v="))
+            .map(it => {
+              const m = it.url.match(/v=([a-zA-Z0-9_-]{11})/);
+              return {
+                id: m ? m[1] : null,
+                title: it.title || "Tanpa Judul",
+                channel: it.uploaderName || "YouTube",
+                duration: it.duration || 0
+              };
+            })
+            .filter(it => it.id);
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function doSearch() {
+      const q = el.input.value.trim();
+      if (!q) return;
+
+      closeKanalDropdown();
+
+      const directId = parseId(q);
+      if (directId) {
+        el.input.value = "";
+        enqueueYt({ id: directId, title: `Track (${directId})`, channel: "" }, true);
+        return;
+      }
+
+      switchTab("results");
+      el.searchInfo.textContent = "";
+      el.searchResults.innerHTML = `<li class="item empty-item">Mencari...</li>`;
+
+      if (karaokeMode) {
+        const activeChannels = karaokeChannels.filter(c => c.enabled);
+        const baseKaraokeQuery = /\bkaraoke\b/i.test(q) ? q : `${q} karaoke`;
+
+        if (kanalFilterEnabled && activeChannels.length > 0) {
+          const merged = [];
+          const seenIds = new Set();
+          const activeNamesLower = activeChannels.map(c => c.name.toLowerCase());
+
+          const batches = await Promise.all(
+            activeChannels.map(ch => fetchPipedVideos(`${baseKaraokeQuery} ${ch.name}`))
+          );
+
+          for (const batch of batches) {
+            if (!Array.isArray(batch)) continue;
+            for (const item of batch) {
+              if (seenIds.has(item.id)) continue;
+              const chLower = (item.channel || "").toLowerCase();
+              const isFromListedChannel = activeNamesLower.some(
+                target => chLower.includes(target) || target.includes(chLower)
+              );
+              if (isFromListedChannel) {
+                seenIds.add(item.id);
+                merged.push(item);
+              }
+            }
+          }
+
+          results = merged.slice(0, 30);
+          renderResults();
+          return;
+        }
+
+        const freeItems = await fetchPipedVideos(baseKaraokeQuery);
+        results = Array.isArray(freeItems) ? freeItems.slice(0, 25) : [];
+        renderResults();
+        return;
+      }
+
+      const items = await fetchPipedVideos(q);
+      results = Array.isArray(items) ? items.slice(0, 20) : [];
+      renderResults();
+    }
+
+    for (const mediaEl of [el.localVideo, el.localAudio]) {
+      mediaEl.addEventListener("play", () => {
+        if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
+        el.hudPlay.textContent = "Pause";
+        el.hudStatus.textContent = isRadioActive()
+          ? "Radio LIVE • OK: HUD • ←/→: ganti stasiun • Back: daftar"
+          : "Memutar • OK/←/→/Back";
+        syncMediaSession(currentTitle, true);
+        startProgressLoop();
+      });
+
+      mediaEl.addEventListener("pause", () => {
+        if ((currentStageKind !== "local-video" && currentStageKind !== "local-audio") || mediaEl.ended) return;
+        if (document.hidden && wasPlayingBeforeHide) {
+          setTimeout(() => {
+            if (document.hidden && !isActivePlaying()) {
+              mediaEl.play().catch(() => {});
+            }
+          }, 180);
+          return;
+        }
+        el.hudPlay.textContent = "Play";
+        el.hudStatus.textContent = "Dijeda";
+        syncMediaSession(currentTitle, false);
+        showHud();
+      });
+
+      mediaEl.addEventListener("loadedmetadata", () => {
+        if (currentStageKind === "local-audio") {
+          updateAudioDurationLabel(mediaEl.currentTime || 0, mediaEl.duration || 0);
+        }
+      });
+
+      mediaEl.addEventListener("ended", () => {
+        if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
+        if (isRadioActive()) return;
+        setProgressPercent(100);
+        const pl = getPlayingPlaylist();
+        if (pl && pl.items.length > 0) {
+          playPlaylistItem(getNextTrackIndex(pl, currentIndex), pl.id, playingModeType);
+        } else {
+          stopProgressLoop();
+          setPlayingMode(false);
+        }
+      });
+
+      mediaEl.addEventListener("error", () => {
+        if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
+        if (isRadioActive()) {
+          el.hudStatus.textContent = "Gagal memuat stream radio";
+          return;
+        }
+        el.hudStatus.textContent = "Format tidak didukung • lanjut berikutnya";
+        const pl = getPlayingPlaylist();
+        if (pl && pl.items.length > 1) {
+          setTimeout(() => playNext(), 1200);
+        }
+      });
+    }
+
+    el.btnSearch.onclick = doSearch;
+    el.input.onkeydown = (e) => { if (e.key === "Enter") doSearch(); };
+    el.tabResults.onclick = () => switchTab("results");
+    if (el.tabRec) el.tabRec.onclick = () => { switchTab("rec"); if (typeof window.ensureRecommendationsLoaded === "function") window.ensureRecommendationsLoaded(false); };
+    el.tabPlaylist.onclick = () => switchTab("playlist");
+    el.tabLocal.onclick = () => switchTab("local");
+    if (el.tabRadio) el.tabRadio.onclick = () => switchTab("radio");
+    el.landTabResults.onclick = () => switchTab("results");
+    if (el.landTabRec) el.landTabRec.onclick = () => { switchTab("rec"); if (typeof window.ensureRecommendationsLoaded === "function") window.ensureRecommendationsLoaded(false); };
+    el.landTabPlaylist.onclick = () => switchTab("playlist");
+    el.landTabLocal.onclick = () => switchTab("local");
+    if (el.landTabRadio) el.landTabRadio.onclick = () => switchTab("radio");
+
+    const triggerBackPlayer = () => {
+      if (currentIndex >= 0 || hasStandaloneRecActive() || isRadioActive()) {
+        setPlayingMode(true);
+      }
+    };
+
+    el.btnBackPlayer.onclick = triggerBackPlayer;
+    el.landBtnBackPlayer.onclick = triggerBackPlayer;
+
+    el.btnClearPlaylist.onclick = () => {
+      const modeType = karaokeMode ? "karaoke" : "video";
+      const activePl = getActivePlaylist();
+      for (const it of activePl.items) {
+        if (it.source === "local" && it.url) URL.revokeObjectURL(it.url);
+      }
+      activePl.items = [];
+      if (playingModeType === modeType && playingPlaylistId === activePl.id) {
+        currentIndex = -1;
+        playingPlaylistId = null;
+        stopProgressLoop();
+        setProgressPercent(0);
+        stopAllMediaExcept(null);
+        setPlayingMode(false);
+      }
+      savePlaylists(modeType);
+      renderPlaylist();
+      renderLocalList();
+    };
+
+    el.btnClearLocal.onclick = () => {
+      clearLocalUrls();
+      localFiles = [];
+      for (const store of [videoStore, karaokeStore]) {
+        for (const pl of store.playlists) {
+          pl.items = pl.items.filter(it => it.source !== "local");
+        }
+      }
+      const playingPl = getPlayingPlaylist();
+      if (!playingPl || currentIndex >= playingPl.items.length) {
+        currentIndex = -1;
+        playingPlaylistId = null;
+        stopProgressLoop();
+        setProgressPercent(0);
+        stopAllMediaExcept(null);
+        setPlayingMode(false);
+      }
+      renderLocalList();
+      renderPlaylist();
+      updateLocalInfoText("Daftar lokal dibersihkan");
+    };
+
+    el.hudPrev.onclick = () => {
+      showHud();
+      playPrev();
+    };
+
+    el.hudNext.onclick = () => {
+      showHud();
+      playNext();
+    };
+
+    el.hudPlay.onclick = () => {
+      showHud();
+      if (isActivePlaying()) {
+        pauseActive();
+      } else {
+        resumeActive();
+      }
+    };
+
+    el.hudPlaylist.onclick = () => {
+      if (isRadioActive()) {
+        switchTab("radio");
+        setPlayingMode(false);
+        return;
+      }
+      if (playingModeType === "karaoke" && !karaokeMode) {
+        karaokeMode = true;
+        syncKaraokeModeUI();
+      } else if (playingModeType === "video" && karaokeMode) {
+        karaokeMode = false;
+        syncKaraokeModeUI();
+      }
+      switchTab("playlist");
+      renderPlaylist();
+      setPlayingMode(false);
+    };
+
+    el.hudQual.onclick = () => {
+      qualIdx = (qualIdx + 1) % QUAL_MODES.length;
+      showHud();
+      applyQualityHint();
+    };
+
+    /* === KONTROL REMOTE ANDROID TV (D-PAD + MEDIA KEYS + BACK) === */
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName || "").toLowerCase();
+      const isTyping = tag === "input" || tag === "textarea";
+
+      if (document.body.classList.contains("app-off")) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          wakeApp();
+        }
+        return;
+      }
+
+      if (e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause") {
+        e.preventDefault();
+        if (e.key === "MediaPlay") resumeActive();
+        else if (e.key === "MediaPause") pauseActive();
+        else if (isActivePlaying()) pauseActive();
+        else resumeActive();
+        if (document.body.classList.contains("playing-mode")) showHud();
+        return;
+      }
+
+      if (e.key === "MediaTrackNext") {
+        e.preventDefault();
+        playNext();
+        if (document.body.classList.contains("playing-mode")) showHud();
+        return;
+      }
+
+      if (e.key === "MediaTrackPrevious") {
+        e.preventDefault();
+        playPrev();
+        if (document.body.classList.contains("playing-mode")) showHud();
+        return;
+      }
+
+      if (!el.kanalDropdownMenu.classList.contains("hidden") && (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack")) {
+        e.preventDefault();
+        const anchor = activeDropdownAnchor;
+        closeKanalDropdown();
+        if (anchor) anchor.focus();
+        return;
+      }
+
+      if (document.body.classList.contains("playing-mode")) {
+        if (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack") {
+          e.preventDefault();
+          if (ytNativeTouchMode) {
+            setYtNativeTouchMode(false);
+            showHud();
+          } else if (hudVisible) {
+            hideHud();
+          } else {
+            setPlayingMode(false);
+          }
+          return;
+        }
+
+        if (!hudVisible && !ytNativeTouchMode) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            showHud();
+            return;
+          }
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            playPrev();
+            showHud();
+            return;
+          }
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            playNext();
+            showHud();
+            return;
+          }
+        } else if (hudVisible && hudAutoHideTimer) {
+          clearTimeout(hudAutoHideTimer);
+          hudAutoHideTimer = setTimeout(() => hideHud(), 6500);
+        }
+        return;
+      }
+
+      if (!isTyping && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        const active = document.activeElement;
+        const inSearchRow = active && el.searchRow && el.searchRow.contains(active);
+        const inLandBar = active && el.landscapeActionBar && el.landscapeActionBar.contains(active);
+
+        if (e.key === "ArrowDown" && inSearchRow && window.matchMedia("(orientation: landscape)").matches) {
+          const firstBarBtn = [
+            el.landBtnChannelToggle,
+            el.landBtnPickFiles,
+            el.landTabResults,
+            el.landBtnExitApp
+          ].find(b => b && !b.classList.contains("hidden"));
+          if (firstBarBtn) {
+            e.preventDefault();
+            firstBarBtn.focus();
+            return;
+          }
+        }
+
+        if (e.key === "ArrowDown" && inLandBar) {
+          const visibleList = [el.searchResults, el.recList, el.playlist, el.localList, el.radioList]
+            .find(ul => ul && !ul.classList.contains("hidden"));
+          const firstItem = visibleList && visibleList.querySelector(".item-main, button");
+          if (firstItem) {
+            e.preventDefault();
+            firstItem.focus();
+            return;
+          }
+        }
+
+        if (e.key === "ArrowUp" && active && active.closest && active.closest(".scroll-list")) {
+          const li = active.closest("li.item");
+          const isFirstItem = li && !li.previousElementSibling;
+          if (isFirstItem && window.matchMedia("(orientation: landscape)").matches) {
+            const firstBarBtn = [
+              el.landBtnChannelToggle,
+              el.landBtnPickFiles,
+              el.landTabResults
+            ].find(b => b && !b.classList.contains("hidden"));
+            if (firstBarBtn) {
+              e.preventDefault();
+              firstBarBtn.focus();
+              return;
+            }
+          }
+        }
+      }
+
+      if (!isTyping && (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack")) {
+        if (currentIndex >= 0 || hasStandaloneRecActive() || isRadioActive()) {
+          e.preventDefault();
+          setPlayingMode(true);
+        }
+      }
+    }, true);
+
+    window.setPlayingMode = setPlayingMode;
+    window.playNext = playNext;
+    window.playPrev = playPrev;
+    window.isActivePlaying = isActivePlaying;
+    window.pauseActive = pauseActive;
+    window.resumeActive = resumeActive;
+
+    window.onYouTubeIframeAPIReady = () => {
+      const SAFE_ORIGIN = (location.origin && location.origin !== "null" && /^https?:\/\//i.test(location.origin))
+        ? location.origin
+        : "https://yara.local";
+
+      player = new YT.Player("player", {
+        width: "100%",
+        height: "100%",
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          fs: 0,
+          origin: SAFE_ORIGIN
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            applyQualityHint();
+            if (pendingYtRef) {
+              if (pendingYtRef.standaloneRec) {
+                playStandaloneRecItem(pendingYtRef.index, pendingYtRef.modeType);
+              } else {
+                const targetStore = getStoreByType(pendingYtRef.modeType);
+                const targetPl = targetStore.playlists.find(p => p.id === pendingYtRef.playlistId);
+                if (targetPl && targetPl.items[pendingYtRef.index]?.source === "yt") {
+                  playPlaylistItem(pendingYtRef.index, targetPl.id, pendingYtRef.modeType);
+                }
+              }
+            }
+          },
+          onPlaybackQualityChange: () => {
+            if (currentStageKind === "yt") applyQualityHint();
+          },
+          onStateChange: (e) => {
+            if (currentStageKind !== "yt") return;
+            const playingPl = getPlayingPlaylist();
+            if (e.data === YT.PlayerState.BUFFERING) {
+              el.hudStatus.textContent = "Buffering...";
+              applyQualityHint();
+            } else if (e.data === YT.PlayerState.PLAYING) {
+              el.hudPlay.textContent = "Pause";
+              if (!ytNativeTouchMode) {
+                el.hudStatus.textContent = "OK: HUD • ←/→: prev/next • Back: keluar";
+              }
+              applyQualityHint();
+              startProgressLoop();
+              const info = player.getVideoData();
+              if (info && info.title && playingPl && currentIndex >= 0 && playingPl.items[currentIndex]) {
+                currentTitle = info.title;
+                playingPl.items[currentIndex].title = info.title;
+                el.hudTitle.textContent = info.title;
+                savePlaylists(playingModeType);
+                renderPlaylist();
+              }
+              syncMediaSession(currentTitle, true);
+            } else if (e.data === YT.PlayerState.PAUSED) {
+              el.hudPlay.textContent = "Play";
+              el.hudStatus.textContent = "Dijeda";
+              stopProgressLoop();
+              syncMediaSession(currentTitle, false);
+              if (!ytNativeTouchMode) showHud();
+            } else if (e.data === YT.PlayerState.ENDED) {
+              stopProgressLoop();
+              setProgressPercent(100);
+              el.hudPlay.textContent = "Play";
+              if (hasStandaloneRecActive()) {
+                playNext();
+              } else if (playingPl && playingPl.items.length > 0) {
+                playPlaylistItem(getNextTrackIndex(playingPl, currentIndex), playingPl.id, playingModeType);
+              } else {
+                setPlayingMode(false);
+                syncMediaSession(currentTitle, false);
+              }
+            }
+          },
+          onError: (e) => {
+            if (currentStageKind !== "yt") return;
+            stopProgressLoop();
+            el.hudStatus.textContent = `Error (${e.data}) • lanjut lagu berikut`;
+            const playingPl = getPlayingPlaylist();
+            if (playingPl && playingPl.items.length > 1) {
+              setTimeout(() => playNext(), 1400);
+            } else {
+              setTimeout(() => setPlayingMode(false), 1400);
+            }
+          }
+        }
+      });
+    };
+
+    syncShuffleButtons();
+    syncKaraokeModeUI();
+    renderResults();
+    renderPlaylist();
+    renderLocalList();
+    updateLocalInfoText();
+    loadKanalConfigFromServer();
+  </script>
+  <script>
+    (function setupSmartYoutubeLikeRecommendations() {
+      const PROFILE_KEY = "yara_lite_taste_profile_v2";
+      const STOPWORDS = new Set([
+        "official", "video", "music", "lyric", "lyrics", "lirik", "hd", "4k", "mv",
+        "audio", "live", "cover", "karaoke", "instrumental", "no", "vocal", "feat",
+        "ft", "dan", "the", "and", "of", "in", "to", "a", "full", "album", "lagu",
+        "terbaru", "terbaik", "hits", "viral", "tiktok", "version", "remix"
+      ]);
+
+      const GENRE_KEYWORDS = {
+        "Dangdut / Koplo": ["dangdut", "koplo", "campursari", "ambyar", "pantura", "kendang"],
+        "Pop Indonesia": ["pop indo", "pop indonesia", "galau", "senja", "indie indo", "band indo"],
+        "Rock / Slow Rock": ["rock", "slow rock", "metal", "punk", "alternative", "malaysia"],
+        "Akustik / Jazz": ["akustik", "acoustic", "jazz", "bossa", "cafe", "santai"],
+        "Nostalgia / Lawas": ["lawas", "90an", "80an", "nostalgia", "kenangan", "tembang"],
+        "Religi / Sholawat": ["religi", "sholawat", "islami", "nasyid", "ramadhan"],
+        "Barat / Pop": ["english", "barat", "billboard", "ballad", "rnb", "hiphop"]
+      };
+
+      const recCacheByMode = { video: [], karaoke: [] };
+      const recRefreshByMode = { video: 0, karaoke: 0 };
+      const lastShownIdsByMode = { video: new Set(), karaoke: new Set() };
+      let recLoading = false;
+
+      function emptyBucket() {
+        return { recentIds: [], channels: {}, genres: {}, tokens: {} };
+      }
+
+      function loadProfile() {
+        try {
+          const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+          if (p && p.video && p.karaoke) return p;
+        } catch (e) {}
+        return { video: emptyBucket(), karaoke: emptyBucket() };
+      }
+
+      function saveProfile(profile) {
+        try {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        } catch (e) {}
+      }
+
+      function detectGenres(text) {
+        const lower = (text || "").toLowerCase();
+        const matched = [];
+        for (const [genre, words] of Object.entries(GENRE_KEYWORDS)) {
+          if (words.some(w => lower.includes(w))) matched.push(genre);
+        }
+        return matched;
+      }
+
+      function extractTokens(text) {
+        return (text || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter(w => w.length >= 3 && !STOPWORDS.has(w) && !/^\d+$/.test(w))
+          .slice(0, 5);
+      }
+
+      function pickRotatedSlice(arr, count, offset) {
+        if (!Array.isArray(arr) || !arr.length) return [];
+        const out = [];
+        const len = arr.length;
+        for (let i = 0; i < Math.min(count, len); i++) {
+          out.push(arr[(offset + i) % len]);
+        }
+        return out;
+      }
+
+      function shuffleArray(arr) {
+        const copy = (arr || []).slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      window.recordTasteSignal = function ({ id, title, channel, mode }) {
+        const profile = loadProfile();
+        const safeMode = mode === "karaoke"
+          ? "karaoke"
+          : (mode === "video" ? "video" : (karaokeMode ? "karaoke" : "video"));
+        const bucket = profile[safeMode] || emptyBucket();
+        profile[safeMode] = bucket;
+
+        const combinedText = `${title || ""} ${channel || ""}`;
+        if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
+          bucket.recentIds = [
+            { id, title: title || "", channel: channel || "", ts: Date.now() },
+            ...bucket.recentIds.filter(x => x.id !== id)
+          ].slice(0, 20);
+        }
+        if (channel && channel.trim()) {
+          const ch = channel.trim();
+          bucket.channels[ch] = (bucket.channels[ch] || 0) + 1;
+        }
+        for (const g of detectGenres(combinedText)) {
+          bucket.genres[g] = (bucket.genres[g] || 0) + 2;
+        }
+        for (const tok of extractTokens(title || "")) {
+          bucket.tokens[tok] = (bucket.tokens[tok] || 0) + 1;
+        }
+        saveProfile(profile);
+      };
+
+      async function fetchRelatedFromPiped(videoId) {
+        if (typeof SEARCH_APIS === "undefined" || !videoId) return [];
+        for (const base of SEARCH_APIS) {
+          try {
+            const res = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const related = Array.isArray(data.relatedStreams) ? data.relatedStreams : [];
+            return related
+              .filter(it => it && it.url && it.url.includes("/watch?v="))
+              .map(it => {
+                const m = it.url.match(/v=([a-zA-Z0-9_-]{11})/);
+                return {
+                  id: m ? m[1] : null,
+                  title: it.title || "Tanpa Judul",
+                  channel: it.uploaderName || "YouTube",
+                  duration: it.duration || 0,
+                  reason: "Mirip lagu terakhir"
+                };
+              })
+              .filter(it => it.id);
+          } catch (e) {}
+        }
+        return [];
+      }
+
+      function matchesKaraokeChannelFilter(item) {
+        if (!karaokeMode || !kanalFilterEnabled || !Array.isArray(karaokeChannels)) return true;
+        const activeNames = karaokeChannels.filter(c => c.enabled).map(c => c.name.toLowerCase());
+        if (!activeNames.length) return true;
+        const chLower = (item.channel || "").toLowerCase();
+        return activeNames.some(t => chLower.includes(t) || t.includes(chLower));
+      }
+
+      window.loadSmartRecommendations = async function (options = {}) {
+        const isRefresh = Boolean(options.isRefresh);
+        const modeName = karaokeMode ? "karaoke" : "video";
+        const refreshIdx = recRefreshByMode[modeName] || 0;
+        const profile = loadProfile();
+        const bucket = profile[modeName] || emptyBucket();
+        const prevShown = lastShownIdsByMode[modeName] || new Set();
+
+        const existingPlaylistIds = new Set();
+        const store = getStoreByType(modeName);
+        if (store && Array.isArray(store.playlists)) {
+          for (const pl of store.playlists) {
+            for (const it of pl.items) {
+              if (it && it.id) existingPlaylistIds.add(it.id);
+            }
+          }
+        }
+
+        const seenIds = new Set();
+        const strictList = [];
+        const relaxedList = [];
+
+        function pushCandidate(items, reasonLabel, allowChannelRelax = false) {
+          for (const it of (items || [])) {
+            if (!it || !it.id || seenIds.has(it.id)) continue;
+            if (existingPlaylistIds.has(it.id)) continue;
+            seenIds.add(it.id);
+            const enriched = { ...it, reason: it.reason || reasonLabel };
+            const passesChannel = matchesKaraokeChannelFilter(enriched);
+            const notRepeat = !(isRefresh && prevShown.has(it.id));
+
+            if (passesChannel && notRepeat) {
+              strictList.push(enriched);
+            } else if (allowChannelRelax || passesChannel) {
+              relaxedList.push(enriched);
+            }
+          }
+        }
+
+        const recentPool = bucket.recentIds || [];
+        if (recentPool.length) {
+          const offset = isRefresh ? (refreshIdx * 2) : 0;
+          const rotatedRecent = pickRotatedSlice(recentPool, 2, offset);
+          for (const r of rotatedRecent) {
+            const rel = await fetchRelatedFromPiped(r.id);
+            pushCandidate(shuffleArray(rel), "Mirip lagu terakhir", false);
+            if (strictList.length >= 16) break;
+          }
+        }
+
+        const rankedGenres = Object.entries(bucket.genres || {})
+          .sort((a, b) => b[1] - a[1])
+          .map(e => e[0]);
+        const rankedTokens = Object.entries(bucket.tokens || {})
+          .sort((a, b) => b[1] - a[1])
+          .map(e => e[0]);
+
+        const queries = [];
+        if (rankedGenres.length) {
+          const g = rankedGenres[refreshIdx % rankedGenres.length];
+          queries.push({
+            q: modeName === "karaoke" ? `${g} karaoke` : `${g} hits`,
+            reason: `Genre: ${g}`
+          });
+        }
+        if (rankedTokens.length) {
+          const pickedTok = pickRotatedSlice(rankedTokens, 2, (refreshIdx * 2) % rankedTokens.length);
+          queries.push({
+            q: modeName === "karaoke" ? `${pickedTok.join(" ")} karaoke` : pickedTok.join(" "),
+            reason: "Dari selera kamu"
+          });
+        }
+
+        const fallbackPools = modeName === "karaoke"
+          ? [
+              "karaoke pop indonesia hits",
+              "karaoke dangdut koplo sing along",
+              "karaoke akustik santai",
+              "karaoke nostalgia 90an"
+            ]
+          : [
+              "lagu pop indonesia terbaru",
+              "musik akustik santai",
+              "lagu nostalgia 90an 2000an",
+              "hits indonesia viral"
+            ];
+        queries.push({
+          q: fallbackPools[refreshIdx % fallbackPools.length],
+          reason: "Eksplorasi baru"
+        });
+
+        for (const qItem of queries) {
+          if (strictList.length >= 25) break;
+          const res = await fetchPipedVideos(qItem.q);
+          if (Array.isArray(res) && res.length) {
+            pushCandidate(shuffleArray(res), qItem.reason, false);
+          }
+        }
+
+        if (strictList.length < 6) {
+          if (isRefresh && prevShown.size > 0) {
+            prevShown.clear();
+          }
+          const extraQuery = fallbackPools[(refreshIdx + 1) % fallbackPools.length];
+          const extraRes = await fetchPipedVideos(extraQuery);
+          if (Array.isArray(extraRes)) {
+            pushCandidate(shuffleArray(extraRes), "Rekomendasi umum", true);
+          }
+        }
+
+        const merged = strictList.concat(relaxedList).slice(0, 25);
+        lastShownIdsByMode[modeName] = new Set(merged.map(x => x.id));
+        return merged;
+      };
+
+      function updateRecTabLabels() {
+        const modeName = karaokeMode ? "karaoke" : "video";
+        const count = (recCacheByMode[modeName] || []).length;
+        const label = `Rekomendasi (${count})`;
+        if (el.tabRec) el.tabRec.textContent = label;
+        if (el.landTabRec) el.landTabRec.textContent = label;
+      }
+
+      window.renderRecommendationsList = function () {
+        updateRecTabLabels();
+        if (!el.recList) return;
+        const modeName = karaokeMode ? "karaoke" : "video";
+        const list = recCacheByMode[modeName] || [];
+        standaloneRecItems = list;
+        el.recList.innerHTML = "";
+
+        if (!list.length) {
+          const li = document.createElement("li");
+          li.className = "item empty-item";
+          li.textContent = `Belum ada rekomendasi ${modeName}. Tekan Muat Ulang untuk mengambil daftar baru.`;
+          el.recList.appendChild(li);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        list.forEach((r, idx) => {
+          const li = document.createElement("li");
+          const isNow = hasStandaloneRecActive() && standaloneRecModeType === modeName && standaloneRecIndex === idx;
+          li.className = "item" + (isNow ? " active" : "");
+
+          const main = document.createElement("div");
+          main.className = "item-main";
+          makeItemAccessible(main, () => playStandaloneRecItem(idx, modeName));
+
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = `${idx + 1}. ${r.title}`;
+
+          const sub = document.createElement("div");
+          sub.className = "item-sub";
+          if (r.reason) {
+            const tag = document.createElement("span");
+            tag.className = "rec-tag";
+            tag.textContent = r.reason;
+            sub.appendChild(tag);
+            sub.appendChild(document.createTextNode(` • ${r.channel} • ${fmtTime(r.duration)}`));
+          } else {
+            sub.textContent = `${r.channel} • ${fmtTime(r.duration)}`;
+          }
+          main.append(title, sub);
+
+          const actions = document.createElement("div");
+          actions.className = "item-actions";
+
+          const addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "mini-btn";
+          addBtn.textContent = "+ Playlist";
+          addBtn.onclick = (e) => {
+            e.stopPropagation();
+            enqueueYt(r, false);
+          };
+
+          actions.appendChild(addBtn);
+          li.append(main, actions);
+          frag.appendChild(li);
+        });
+        el.recList.appendChild(frag);
+      };
+
+      window.ensureRecommendationsLoaded = async function (forceReload = false) {
+        const modeName = karaokeMode ? "karaoke" : "video";
+        if (recLoading) return;
+
+        if (!forceReload && (recCacheByMode[modeName] || []).length > 0) {
+          window.renderRecommendationsList();
+          return;
+        }
+
+        if (forceReload) {
+          recRefreshByMode[modeName] = (recRefreshByMode[modeName] || 0) + 1;
+        }
+
+        recLoading = true;
+        if (el.recInfo) el.recInfo.textContent = `Memuat rekomendasi ${modeName}...`;
+        if (el.recList) {
+          el.recList.innerHTML = `<li class="item empty-item">Memuat rekomendasi ${modeName}...</li>`;
+        }
+
+        const recs = await window.loadSmartRecommendations({ isRefresh: forceReload });
+        recCacheByMode[modeName] = Array.isArray(recs) ? recs : [];
+        standaloneRecItems = recCacheByMode[modeName];
+        standaloneRecIndex = -1;
+        recLoading = false;
+
+        if (el.recInfo) {
+          const round = (recRefreshByMode[modeName] || 0) + 1;
+          el.recInfo.textContent = `Klik/OK lagu untuk langsung putar • Putaran #${round}`;
+        }
+        window.renderRecommendationsList();
+      };
+
+      if (el.btnRefreshRec) {
+        el.btnRefreshRec.onclick = () => window.ensureRecommendationsLoaded(true);
+      }
+
+      if (typeof syncKaraokeModeUI === "function") {
+        const prevSync = syncKaraokeModeUI;
+        syncKaraokeModeUI = function () {
+          prevSync.apply(this, arguments);
+          updateRecTabLabels();
+          if (el.recList && !el.recList.classList.contains("hidden")) {
+            window.ensureRecommendationsLoaded(false);
+          }
+        };
+      }
+
+      if (typeof window.doSearch === "function") {
+        const origSearch = window.doSearch;
+        window.doSearch = async function () {
+          const q = (el.input.value || "").trim();
+          if (q && !parseId(q)) {
+            window.recordTasteSignal({
+              title: q,
+              channel: "",
+              mode: karaokeMode ? "karaoke" : "video"
+            });
+          }
+          return await origSearch.apply(this, arguments);
+        };
+        el.btnSearch.onclick = () => window.doSearch();
+        el.input.onkeydown = (e) => { if (e.key === "Enter") window.doSearch(); };
+      }
+
+      updateRecTabLabels();
+    })();
+  </script>
+  <script>
+    (function setupRadioSyncedToKanalJson() {
+      window.renderRadioList = function () {
+        const label = `Radio (${radioStations.length})`;
+        if (el.tabRadio) el.tabRadio.textContent = label;
+        if (el.landTabRadio) el.landTabRadio.textContent = label;
+        if (!el.radioList) return;
+
+        el.radioList.innerHTML = "";
+        if (!radioStations.length) {
+          const li = document.createElement("li");
+          li.className = "item empty-item";
+          li.textContent = "Daftar radio kosong. Tambahkan nama & URL stream di atas.";
+          el.radioList.appendChild(li);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        radioStations.forEach((st, idx) => {
+          const li = document.createElement("li");
+          li.className = "item" + (idx === playingRadioIndex ? " active" : "");
+
+          const main = document.createElement("div");
+          main.className = "item-main";
+          makeItemAccessible(main, () => window.playRadioStation(idx));
+
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = `${idx + 1}. ${st.name}`;
+
+          const sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = `RADIO • ${st.url}`;
+
+          main.append(title, sub);
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "mini-btn del-btn";
+          del.textContent = "X";
+          del.title = "Hapus stasiun radio";
+          del.onclick = (e) => {
+            e.stopPropagation();
+            removeRadioStation(idx);
+          };
+
+          li.append(main, del);
+          frag.appendChild(li);
+        });
+        el.radioList.appendChild(frag);
+      };
+
+      window.playRadioStation = function (idx) {
+        if (idx < 0 || idx >= radioStations.length) return;
+        const st = radioStations[idx];
+
+        document.body.classList.remove("app-off");
+        playingRadioIndex = idx;
+        currentIndex = -1;
+        standaloneRecIndex = -1;
+        playingPlaylistId = null;
+        pendingYtRef = null;
+
+        stopAllMediaExcept("local-audio");
+        setStageSourceClass("local-audio");
+
+        currentTitle = st.name;
+        el.hudTitle.textContent = `📻 ${st.name}`;
+        el.hudPlay.textContent = "Pause";
+        el.audioTitle.textContent = st.name;
+        el.audioTime.textContent = "LIVE STREAM";
+        if (el.audioBadge) el.audioBadge.textContent = "Live Radio";
+        setProgressPercent(100);
+
+        el.localAudio.src = st.url;
+        el.localAudio.play().catch(() => {
+          el.hudStatus.textContent = "Gagal memutar stream radio";
+        });
+
+        el.hudStatus.textContent = "Radio LIVE • OK: HUD • ←/→: ganti stasiun • Back: daftar";
+        syncMediaSession(st.name, true);
+        window.renderRadioList();
+        renderPlaylist();
+        updateBackButton();
+        setPlayingMode(true);
+      };
+
+      function removeRadioStation(idx) {
+        radioStations.splice(idx, 1);
+        if (idx === playingRadioIndex) {
+          playingRadioIndex = -1;
+          stopProgressLoop();
+          setProgressPercent(0);
+          stopAllMediaExcept(null);
+          setPlayingMode(false);
+        } else if (idx < playingRadioIndex) {
+          playingRadioIndex--;
+        }
+        window.renderRadioList();
+        updateBackButton();
+        persistKanalConfigToServer();
+      }
+
+      function addRadioStation() {
+        const name = (el.radioNewName.value || "").trim();
+        const url = (el.radioNewUrl.value || "").trim();
+        if (!url) return;
+        const safeName = name || url.replace(/^https?:\/\//i, "").split("/")[0];
+
+        const existing = radioStations.find(r => r.url.toLowerCase() === url.toLowerCase());
+        if (existing) {
+          existing.name = safeName;
+        } else {
+          radioStations.push({ name: safeName, url: url });
+        }
+
+        el.radioNewName.value = "";
+        el.radioNewUrl.value = "";
+        window.renderRadioList();
+        persistKanalConfigToServer();
+      }
+
+      if (el.btnAddRadio) el.btnAddRadio.onclick = addRadioStation;
+      if (el.radioNewUrl) {
+        el.radioNewUrl.onkeydown = (e) => { if (e.key === "Enter") addRadioStation(); };
+      }
+      if (el.radioNewName) {
+        el.radioNewName.onkeydown = (e) => { if (e.key === "Enter") el.radioNewUrl.focus(); };
+      }
+
+      window.renderRadioList();
+    })();
+  </script>
+  versi 1
+</body>
+</html>
+  
