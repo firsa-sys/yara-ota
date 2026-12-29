@@ -106,7 +106,7 @@
       display: flex;
       gap: 6px;
       align-items: center;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
     input[type="text"], select {
       min-width: 0;
@@ -117,7 +117,7 @@
       outline: none;
     }
     input[type="text"] {
-      flex: 1;
+      flex: 1 1 180px;
       padding: 10px 12px;
       font-size: 14px;
       user-select: text;
@@ -959,14 +959,14 @@
         <button id="btn-search" class="primary" type="button">Cari</button>
         <button id="btn-mode-toggle" type="button" title="Ganti mode Video / Karaoke">Video</button>
         <button id="btn-theme" type="button" title="Ganti tema Dark / Light">Light</button>
+        <button id="btn-back-player" class="primary hidden" type="button">Back</button>
+        <button id="btn-install" class="primary hidden" type="button">+ Install</button>
+        <button id="btn-exit-app" class="danger-btn" type="button">Off</button>
       </div>
       <div class="portrait-tools-row" id="portrait-tools-row">
         <button id="btn-channel-toggle" class="mini-btn karaoke-active hidden" type="button" title="Tap 1x: Channel ON/OFF • Tap 2x: Daftar Channel">Channel: ON</button>
         <button id="btn-pick-folder" class="mini-btn" type="button">Folder Lokal</button>
         <button id="btn-pick-files" class="mini-btn" type="button">Pilih File</button>
-        <button id="btn-back-player" class="mini-btn primary hidden" type="button">Back</button>
-        <button id="btn-install" class="mini-btn primary hidden" type="button">+ Install</button>
-        <button id="btn-exit-app" class="mini-btn danger-btn" type="button">Off</button>
       </div>
     </section>
 
@@ -983,9 +983,6 @@
           <button id="land-btn-channel-toggle" class="mini-btn karaoke-active hidden" type="button" title="Tap 1x: Channel ON/OFF • Tap 2x: Daftar Channel">Channel: ON</button>
           <button id="land-btn-pick-folder" class="mini-btn" type="button">Folder Lokal</button>
           <button id="land-btn-pick-files" class="mini-btn" type="button">Pilih File</button>
-          <button id="land-btn-back-player" class="mini-btn primary hidden" type="button">Back</button>
-          <button id="land-btn-install" class="mini-btn primary hidden" type="button">+ Install</button>
-          <button id="land-btn-exit-app" class="mini-btn danger-btn" type="button">Off</button>
         </div>
       </div>
 
@@ -1217,6 +1214,10 @@
     const QUAL_MODES = ["small", "tiny", "medium"];
     const VIDEO_EXT = /\.(mp4|webm|mkv|mov|m4v|avi|3gp)$/i;
     const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus|wma)$/i;
+
+    // Status fallback Hybrid Piped -> YouTube IFrame
+    let activeHybridYtId = null;
+    let activeHybridTitle = "";
 
     function createPlaylistId() {
       return "pl_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
@@ -1496,9 +1497,6 @@
       landBtnChannelToggle: document.getElementById("land-btn-channel-toggle"),
       landBtnPickFolder: document.getElementById("land-btn-pick-folder"),
       landBtnPickFiles: document.getElementById("land-btn-pick-files"),
-      landBtnBackPlayer: document.getElementById("land-btn-back-player"),
-      landBtnInstall: document.getElementById("land-btn-install"),
-      landBtnExitApp: document.getElementById("land-btn-exit-app"),
       btnWakeApp: document.getElementById("btn-wake-app"),
       tabResults: document.getElementById("tab-results"),
       tabRec: document.getElementById("tab-rec"),
@@ -1556,6 +1554,69 @@
       el.btnPickFolder.classList.add("hidden");
       el.landBtnPickFolder.classList.add("hidden");
       el.btnRefreshLocal.classList.add("hidden");
+    }
+
+    // === HYBRID STREAM: Piped MP4 (bebas iklan & Error 5) -> fallback YouTube IFrame ===
+    async function fetchPipedDirectStream(videoId) {
+      for (const base of SEARCH_APIS) {
+        try {
+          const res = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const videoStreams = Array.isArray(data.videoStreams) ? data.videoStreams : [];
+          // Prioritaskan MP4 muxed (videoOnly === false) agar audio + video langsung jalan di <video>
+          const muxedMp4 = videoStreams
+            .filter(s => s && s.url && s.videoOnly === false && /mp4/i.test(s.mimeType || s.format || ""))
+            .sort((a, b) => (parseInt(a.height, 10) || 360) - (parseInt(b.height, 10) || 360));
+          if (muxedMp4.length > 0) {
+            // Pilih 360p/480p dulu biar enteng di Android TV / Head Unit
+            const picked = muxedMp4.find(s => (parseInt(s.height, 10) || 0) >= 360) || muxedMp4[0];
+            return { url: picked.url, quality: picked.quality || `${picked.height || 360}p`, title: data.title || "" };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function fallbackToYoutubeIframe(videoId, titleText) {
+      activeHybridYtId = null;
+      stopAllMediaExcept("yt");
+      setStageSourceClass("yt");
+      currentTitle = titleText || videoId;
+      el.hudTitle.textContent = currentTitle;
+      el.hudStatus.textContent = "Fallback ke YouTube Player...";
+      if (!ytReady || !player) return;
+      const q = QUAL_MODES[qualIdx] || "small";
+      player.loadVideoById({ videoId, suggestedQuality: q });
+      applyQualityHint();
+    }
+
+    async function playYtHybrid(videoId, titleText, modeType) {
+      activeHybridYtId = videoId;
+      activeHybridTitle = titleText || videoId;
+      el.hudStatus.textContent = "Mencoba stream Piped (tanpa iklan)...";
+
+      const direct = await fetchPipedDirectStream(videoId);
+      // Pastikan user belum berpindah ke lagu lain saat menunggu fetch Piped
+      if (activeHybridYtId !== videoId) return;
+
+      if (direct && direct.url) {
+        stopAllMediaExcept("local-video");
+        setStageSourceClass("local-video");
+        currentTitle = direct.title || titleText || videoId;
+        el.hudTitle.textContent = currentTitle;
+        el.hudPlay.textContent = "Pause";
+        el.hudStatus.textContent = `Piped ${direct.quality} • Bebas Iklan & Error (5)`;
+        el.localVideo.src = direct.url;
+        el.localVideo.play().catch(() => {
+          if (activeHybridYtId === videoId) fallbackToYoutubeIframe(videoId, currentTitle);
+        });
+        syncMediaSession(currentTitle, true);
+        startProgressLoop();
+        return;
+      }
+
+      fallbackToYoutubeIframe(videoId, titleText);
     }
 
     function toggleKanalByIndex(idx) {
@@ -2003,7 +2064,7 @@
           title: titleText || "YARA Lite Player",
           artist: isRadioActive()
             ? "Live Radio Stream"
-            : (currentStageKind === "yt"
+            : (currentStageKind === "yt" || activeHybridYtId
               ? (playingModeType === "karaoke" ? "YouTube Karaoke" : "YouTube Stream")
               : "Media Lokal"),
           album: isRadioActive() ? "Radio" : (getPlayingPlaylist()?.name || "Playlist Campuran")
@@ -2175,6 +2236,7 @@
     }
 
     function exitApp() {
+      activeHybridYtId = null;
       wasPlayingBeforeHide = false;
       stopProgressLoop();
       hideHud();
@@ -2205,7 +2267,6 @@
     }
 
     el.btnExitApp.onclick = exitApp;
-    el.landBtnExitApp.onclick = exitApp;
     el.hudExit.onclick = exitApp;
     el.btnWakeApp.onclick = wakeApp;
 
@@ -2218,7 +2279,6 @@
       const hasPlActive = Boolean(playingPl && currentIndex >= 0 && currentIndex < playingPl.items.length);
       const hasActive = hasPlActive || hasStandaloneRecActive() || isRadioActive();
       el.btnBackPlayer.classList.toggle("hidden", !hasActive);
-      el.landBtnBackPlayer.classList.toggle("hidden", !hasActive);
     }
 
     function playStandaloneRecItem(idx, modeType = (karaokeMode ? "karaoke" : "video")) {
@@ -2240,20 +2300,12 @@
       renderPlaylist();
       updateBackButton();
 
-      stopAllMediaExcept("yt");
-      setStageSourceClass("yt");
-
+      stopAllMediaExcept(null);
       currentTitle = item.title || item.id;
       el.hudTitle.textContent = currentTitle;
       el.hudPlay.textContent = "Pause";
       syncMediaSession(currentTitle, true);
       setPlayingMode(true);
-
-      if (!ytReady || !player) {
-        pendingYtRef = { standaloneRec: true, modeType, index: idx };
-        el.hudStatus.textContent = "Menyiapkan player...";
-        return;
-      }
 
       if (typeof window.recordTasteSignal === "function") {
         window.recordTasteSignal({
@@ -2263,10 +2315,8 @@
           mode: modeType
         });
       }
-      el.hudStatus.textContent = "Rekomendasi (tanpa playlist) • Memuat...";
-      const q = QUAL_MODES[qualIdx] || "small";
-      player.loadVideoById({ videoId: item.id, suggestedQuality: q });
-      applyQualityHint();
+
+      playYtHybrid(item.id, item.title || item.id, modeType);
     }
 
     function showHud() {
@@ -2318,7 +2368,6 @@
       e.preventDefault();
       deferredPrompt = e;
       el.btnInstall.classList.remove("hidden");
-      el.landBtnInstall.classList.remove("hidden");
     });
 
     const triggerInstall = async () => {
@@ -2327,11 +2376,9 @@
       await deferredPrompt.userChoice;
       deferredPrompt = null;
       el.btnInstall.classList.add("hidden");
-      el.landBtnInstall.classList.add("hidden");
     };
 
     el.btnInstall.onclick = triggerInstall;
-    el.landBtnInstall.onclick = triggerInstall;
 
     function savePlaylists(modeType = (karaokeMode ? "karaoke" : "video")) {
       const isKaraoke = modeType === "karaoke";
@@ -2669,6 +2716,7 @@
       const item = pl.items[idx];
 
       if (item.source === "local") {
+        activeHybridYtId = null;
         const isAudio = item.kind === "audio";
         const kindClass = isAudio ? "local-audio" : "local-video";
         stopAllMediaExcept(kindClass);
@@ -2695,20 +2743,12 @@
         return;
       }
 
-      stopAllMediaExcept("yt");
-      setStageSourceClass("yt");
-
+      stopAllMediaExcept(null);
       currentTitle = item.title || item.id;
       el.hudTitle.textContent = currentTitle;
       el.hudPlay.textContent = "Pause";
       syncMediaSession(currentTitle, true);
       setPlayingMode(true);
-
-      if (!ytReady || !player) {
-        pendingYtRef = { modeType: targetModeType, playlistId: pl.id, index: idx };
-        el.hudStatus.textContent = "Menyiapkan player...";
-        return;
-      }
 
       if (typeof window.recordTasteSignal === "function") {
         window.recordTasteSignal({
@@ -2718,10 +2758,8 @@
           mode: targetModeType
         });
       }
-      el.hudStatus.textContent = targetModeType === "karaoke" ? "Memuat karaoke..." : "Memuat video...";
-      const q = QUAL_MODES[qualIdx] || "small";
-      player.loadVideoById({ videoId: item.id, suggestedQuality: q });
-      applyQualityHint();
+
+      playYtHybrid(item.id, item.title || item.id, targetModeType);
     }
 
     function playPrev() {
@@ -2772,6 +2810,7 @@
 
       if (playingModeType === targetModeType && playingPlaylistId === pl.id) {
         if (idx === currentIndex) {
+          activeHybridYtId = null;
           currentIndex = -1;
           playingPlaylistId = null;
           stopProgressLoop();
@@ -2831,6 +2870,7 @@
       store.activeId = store.playlists[0].id;
 
       if (playingModeType === modeType && playingPlaylistId === target.id) {
+        activeHybridYtId = null;
         currentIndex = -1;
         playingPlaylistId = null;
         stopProgressLoop();
@@ -2931,9 +2971,11 @@
       mediaEl.addEventListener("play", () => {
         if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
         el.hudPlay.textContent = "Pause";
-        el.hudStatus.textContent = isRadioActive()
-          ? "Radio LIVE • OK: HUD • ←/→: ganti stasiun • Back: daftar"
-          : "Memutar • OK/←/→/Back";
+        if (!activeHybridYtId) {
+          el.hudStatus.textContent = isRadioActive()
+            ? "Radio LIVE • OK: HUD • ←/→: ganti stasiun • Back: daftar"
+            : "Memutar • OK/←/→/Back";
+        }
         syncMediaSession(currentTitle, true);
         startProgressLoop();
       });
@@ -2963,7 +3005,12 @@
       mediaEl.addEventListener("ended", () => {
         if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
         if (isRadioActive()) return;
+        activeHybridYtId = null;
         setProgressPercent(100);
+        if (hasStandaloneRecActive()) {
+          playNext();
+          return;
+        }
         const pl = getPlayingPlaylist();
         if (pl && pl.items.length > 0) {
           playPlaylistItem(getNextTrackIndex(pl, currentIndex), pl.id, playingModeType);
@@ -2975,6 +3022,13 @@
 
       mediaEl.addEventListener("error", () => {
         if (currentStageKind !== "local-video" && currentStageKind !== "local-audio") return;
+        // Jika stream Piped gagal diputar, langsung fallback ke YouTube IFrame API
+        if (mediaEl === el.localVideo && activeHybridYtId) {
+          const idToFallback = activeHybridYtId;
+          const titleToFallback = activeHybridTitle;
+          fallbackToYoutubeIframe(idToFallback, titleToFallback);
+          return;
+        }
         if (isRadioActive()) {
           el.hudStatus.textContent = "Gagal memuat stream radio";
           return;
@@ -3007,7 +3061,6 @@
     };
 
     el.btnBackPlayer.onclick = triggerBackPlayer;
-    el.landBtnBackPlayer.onclick = triggerBackPlayer;
 
     el.btnClearPlaylist.onclick = () => {
       const modeType = karaokeMode ? "karaoke" : "video";
@@ -3017,6 +3070,7 @@
       }
       activePl.items = [];
       if (playingModeType === modeType && playingPlaylistId === activePl.id) {
+        activeHybridYtId = null;
         currentIndex = -1;
         playingPlaylistId = null;
         stopProgressLoop();
@@ -3039,6 +3093,7 @@
       }
       const playingPl = getPlayingPlaylist();
       if (!playingPl || currentIndex >= playingPl.items.length) {
+        activeHybridYtId = null;
         currentIndex = -1;
         playingPlaylistId = null;
         stopProgressLoop();
@@ -3187,8 +3242,7 @@
           const firstBarBtn = [
             el.landBtnChannelToggle,
             el.landBtnPickFiles,
-            el.landTabResults,
-            el.landBtnExitApp
+            el.landTabResults
           ].find(b => b && !b.classList.contains("hidden"));
           if (firstBarBtn) {
             e.preventDefault();
@@ -3793,6 +3847,7 @@
         const st = radioStations[idx];
 
         document.body.classList.remove("app-off");
+        activeHybridYtId = null;
         playingRadioIndex = idx;
         currentIndex = -1;
         standaloneRecIndex = -1;
@@ -3869,7 +3924,5 @@
       window.renderRadioList();
     })();
   </script>
-  versi 1
 </body>
 </html>
-  
