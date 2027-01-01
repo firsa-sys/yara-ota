@@ -3113,6 +3113,10 @@ html.hu-mode .center-hud {
     let seekRepeatTimer = null;
     let holdTriggered = false;
     let activeHoldDir = 0;
+    const isAndroidTV = /(Android TV|BRAVIA|AFT|Shield|GoogleTV|SMART-TV)/i.test(navigator.userAgent || "") ||
+      Boolean(window.AndroidBridge && typeof window.AndroidBridge.exitApp === "function");
+    const DOUBLE_BACK_EXIT_MS = 350;
+    let lastBackPressTime = 0;
 
     function seekRelative(deltaSec) {
       if (isRadioActive()) return;
@@ -3284,7 +3288,9 @@ html.hu-mode .center-hud {
         return;
       }
 
-      if (!el.kanalDropdownMenu.classList.contains("hidden") && (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack")) {
+const isBackKey = e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack";
+
+      if (!el.kanalDropdownMenu.classList.contains("hidden") && isBackKey) {
         e.preventDefault();
         const anchor = activeDropdownAnchor;
         closeKanalDropdown();
@@ -3292,8 +3298,20 @@ html.hu-mode .center-hud {
         return;
       }
 
+      // === DETEKSI BACK 2x CEPAT KHUSUS ANDROID TV UNTUK EXIT ===
+      if (isBackKey && !isTyping && isAndroidTV && !e.repeat) {
+        const now = Date.now();
+        if (now - lastBackPressTime <= DOUBLE_BACK_EXIT_MS) {
+          e.preventDefault();
+          lastBackPressTime = 0;
+          exitApp();
+          return;
+        }
+        lastBackPressTime = now;
+      }
+
       if (document.body.classList.contains("playing-mode")) {
-        if (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack") {
+        if (isBackKey) {
           e.preventDefault();
           if (ytNativeTouchMode) {
             setYtNativeTouchMode(false);
@@ -3375,7 +3393,7 @@ html.hu-mode .center-hud {
         }
       }
 
-      if (!isTyping && (e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack")) {
+      if (!isTyping && isBackKey) {
         if (currentIndex >= 0 || hasStandaloneRecActive() || isRadioActive()) {
           e.preventDefault();
           setPlayingMode(true);
