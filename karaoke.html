@@ -2183,14 +2183,18 @@ html.hu-mode .center-hud {
       }
     }
 
-    function setYtNativeTouchMode(enabled) {
+function setYtNativeTouchMode(enabled) {
       ytNativeTouchMode = enabled;
       el.gestureLayer.classList.toggle("passthrough", enabled);
       el.ytNativeBadge.classList.toggle("show", enabled);
       if (enabled) {
         hideHud();
-        el.hudStatus.textContent = "Mode Menu YT aktif • tekan Back atau OK badge";
-        el.ytNativeBadge.focus();
+        el.hudStatus.textContent = "Mode Menu YT aktif • tekan Back untuk kembali ke HUD";
+        const ytIframe = document.querySelector("#player iframe");
+        if (ytIframe) {
+          ytIframe.setAttribute("tabindex", "0");
+          setTimeout(() => ytIframe.focus(), 50);
+        }
       }
     }
 
