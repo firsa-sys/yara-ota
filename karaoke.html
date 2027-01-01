@@ -3193,14 +3193,12 @@ function setYtNativeTouchMode(enabled) {
       stopHoldTimers();
       activeHoldDir = dir;
       holdTriggered = false;
-      showHud();
 
       holdDelayTimer = setTimeout(() => {
         holdTriggered = true;
         if (isRadioActive()) return;
         seekRelative(dir * SEEK_STEP_SEC);
         seekRepeatTimer = setInterval(() => {
-          showHud();
           seekRelative(dir * SEEK_STEP_SEC);
         }, SEEK_INTERVAL_MS);
       }, HOLD_DELAY_MS);
@@ -3224,8 +3222,6 @@ function setYtNativeTouchMode(enabled) {
       if (!wasTriggered) {
         if (dir < 0) playPrev();
         else playNext();
-      } else {
-        showHud();
       }
       holdTriggered = false;
     }
