@@ -1752,8 +1752,21 @@ html.hu-mode .center-hud {
         btn.classList.toggle("karaoke-active", karaokeMode);
       }
 
+      // Tombol Channel hanya muncul di mode Karaoke
       el.btnChannelToggle.classList.toggle("hidden", !karaokeMode);
       el.landBtnChannelToggle.classList.toggle("hidden", !karaokeMode);
+
+      // Tab Lokal & tombol Pilih File / Folder Lokal disembunyikan di mode Karaoke
+      el.tabLocal.classList.toggle("hidden", karaokeMode);
+      el.landTabLocal.classList.toggle("hidden", karaokeMode);
+      el.btnPickFiles.classList.toggle("hidden", karaokeMode);
+      el.landBtnPickFiles.classList.toggle("hidden", karaokeMode);
+      el.btnPickFolder.classList.toggle("hidden", karaokeMode || isAndroidOrTouch);
+      el.landBtnPickFolder.classList.toggle("hidden", karaokeMode || isAndroidOrTouch);
+
+      if (karaokeMode && el.tabLocal.classList.contains("active")) {
+        switchTab("playlist");
+      }
 
       if (!karaokeMode) {
         closeKanalDropdown();
@@ -2643,7 +2656,7 @@ function setYtNativeTouchMode(enabled) {
         li.className = "item empty-item";
         li.textContent = karaokeMode
           ? "Belum ada hasil karaoke. Ketik judul lagu lalu tekan Cari."
-          : "Belum ada hasil pencarian versi 3.";
+          : "Belum ada hasil pencarian versi 4.";
         el.searchResults.appendChild(li);
         return;
       }
