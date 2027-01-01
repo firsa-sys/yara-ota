@@ -3324,7 +3324,16 @@ const isBackKey = e.key === "Escape" || e.key === "Backspace" || e.key === "Brow
           return;
         }
 
-        if (!ytNativeTouchMode && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+if (!ytNativeTouchMode && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          // Jika HUD sedang terbuka, biarkan panah kiri/kanan untuk pindah fokus tombol
+          if (hudVisible) {
+            if (hudAutoHideTimer) {
+              clearTimeout(hudAutoHideTimer);
+              hudAutoHideTimer = setTimeout(() => hideHud(), 6500);
+            }
+            return;
+          }
+          // Jika HUD tertutup, panah kiri/kanan tetap bisa untuk prev/next (tap) & rewind/forward (hold)
           const dir = e.key === "ArrowLeft" ? -1 : 1;
           e.preventDefault();
           if (!e.repeat && activeHoldDir !== dir) {
