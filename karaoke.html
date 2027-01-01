@@ -614,7 +614,32 @@
     .yt-native-badge.show {
       display: block;
     }
-
+    .hud-res-badge {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 40;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(11, 13, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f1f5f9;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    .center-hud.visible ~ .hud-res-badge,
+    .hud-res-badge.show {
+      opacity: 1;
+    }
+    html.hu-mode .hud-res-badge {
+      font-size: 19px;
+      padding: 7px 14px;
+      border-radius: 10px;
+    }
     .bottom-progress-track {
       position: fixed;
       left: 0;
@@ -1067,17 +1092,13 @@ html.hu-mode .center-hud {
         <button class="hud-btn" id="hud-prev" type="button">Prev</button>
         <button class="hud-btn main-play" id="hud-play" type="button">Pause</button>
         <button class="hud-btn" id="hud-next" type="button">Next</button>
-        <button class="hud-btn" id="hud-shuffle" type="button">Acak: OFF</button>
         <button class="hud-btn playlist-btn" id="hud-playlist" type="button">Playlist</button>
+        <button class="hud-btn" id="hud-yt-menu" type="button">Menu YT</button>
         <button class="hud-btn off-btn" id="hud-exit" type="button">Off</button>
       </div>
-      <div class="hud-sub">
-        <span id="hud-status">OK: tampil/pause • ←/→: prev/next • Back: keluar</span>
-        <button class="mini-btn" id="hud-mode-toggle" type="button">Video</button>
-        <button class="mini-btn" id="hud-yt-menu" type="button">Menu YT</button>
-        <button class="mini-btn" id="hud-qual" type="button">Q: small</button>
-      </div>
+      <span id="hud-status" class="hidden"></span>
     </div>
+    <div class="hud-res-badge" id="hud-qual"></div>
 
     <div class="bottom-progress-track">
       <div class="bottom-progress-fill" id="bottom-progress-fill"></div>
@@ -1605,6 +1626,7 @@ html.hu-mode .center-hud {
         setStageSourceClass("local-video");
         currentTitle = direct.title || titleText || videoId;
         el.hudTitle.textContent = currentTitle;
+        if (el.hudQual) el.hudQual.textContent = direct.quality || "";
         el.hudPlay.textContent = "Pause";
         el.hudStatus.textContent = `Piped ${direct.quality} • Bebas Iklan & Error (5)`;
         el.localVideo.src = direct.url;
@@ -1751,7 +1773,7 @@ html.hu-mode .center-hud {
     };
 
     el.btnModeToggle.onclick = toggleKaraokeMode;
-    el.hudModeToggle.onclick = toggleKaraokeMode;
+    if (el.hudModeToggle) el.hudModeToggle.onclick = toggleKaraokeMode;
 
     function bindChannelToggleButton(btn) {
       if (!btn) return;
@@ -1807,15 +1829,18 @@ html.hu-mode .center-hud {
     }
 
     function syncShuffleButtons() {
+      if (!el.hudShuffle) return;
       el.hudShuffle.textContent = shuffleMode ? "Acak: ON" : "Acak: OFF";
       el.hudShuffle.classList.toggle("shuffle-on", shuffleMode);
     }
 
-    el.hudShuffle.onclick = () => {
-      shuffleMode = !shuffleMode;
-      syncShuffleButtons();
-      showHud();
-    };
+    if (el.hudShuffle) {
+      el.hudShuffle.onclick = () => {
+        shuffleMode = !shuffleMode;
+        syncShuffleButtons();
+        showHud();
+      };
+    }
 
     el.btnTheme.onclick = () => {
       applyTheme(currentTheme === "dark" ? "light" : "dark", true);
@@ -2414,10 +2439,22 @@ function setYtNativeTouchMode(enabled) {
       return m ? m[1] : null;
     }
 
+  const YT_QUAL_LABEL = {
+      tiny: "144p",
+      small: "240p",
+      medium: "360p",
+      large: "480p",
+      hd720: "720p",
+      hd1080: "1080p",
+      hd1440: "1440p",
+      hd2160: "2160p",
+      highres: "4K"
+    };
+
     function applyQualityHint() {
       const target = QUAL_MODES[qualIdx] || "small";
       if (!ytReady || !player) {
-        el.hudQual.textContent = `Q: ${target}`;
+        if (el.hudQual) el.hudQual.textContent = "";
         return;
       }
       try {
@@ -2427,9 +2464,10 @@ function setYtNativeTouchMode(enabled) {
         const actual = typeof player.getPlaybackQuality === "function"
           ? player.getPlaybackQuality()
           : "";
-        el.hudQual.textContent = actual ? `Q: ${target} (${actual})` : `Q: ${target}`;
+        const label = YT_QUAL_LABEL[actual] || (actual && actual !== "unknown" ? actual : "");
+        if (el.hudQual) el.hudQual.textContent = label;
       } catch (e) {
-        el.hudQual.textContent = `Q: ${target}`;
+        if (el.hudQual) el.hudQual.textContent = "";
       }
     }
 
@@ -2605,7 +2643,7 @@ function setYtNativeTouchMode(enabled) {
         li.className = "item empty-item";
         li.textContent = karaokeMode
           ? "Belum ada hasil karaoke. Ketik judul lagu lalu tekan Cari."
-          : "Belum ada hasil pencariannya.";
+          : "Belum ada hasil pencarian versi 2.";
         el.searchResults.appendChild(li);
         return;
       }
@@ -3249,11 +3287,13 @@ function setYtNativeTouchMode(enabled) {
       setPlayingMode(false);
     };
 
-    el.hudQual.onclick = () => {
-      qualIdx = (qualIdx + 1) % QUAL_MODES.length;
-      showHud();
-      applyQualityHint();
-    };
+    if (el.hudQual && el.hudQual.tagName === "BUTTON") {
+      el.hudQual.onclick = () => {
+        qualIdx = (qualIdx + 1) % QUAL_MODES.length;
+        showHud();
+        applyQualityHint();
+      };
+    }
 
     /* === KONTROL REMOTE ANDROID TV (D-PAD + MEDIA KEYS + BACK) === */
     document.addEventListener("keydown", (e) => {
